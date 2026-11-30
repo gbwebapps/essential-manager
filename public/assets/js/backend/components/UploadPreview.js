@@ -1,21 +1,31 @@
 /* Import delle utility risalendo di un livello */
 import { langDefinitions, apiFetch, urlbase, handleValidationImages, showAlert, setUnsavedExternalState } from '../backend.js';
 
+/** Root e instanceId opzionali isolano anteprime, form e listener; omessi conservano il singleton di pagina. */
 export class UploadPreviewImgManager {
     constructor(galleryOneManager = null, config = {}) {
 
-        if (UploadPreviewImgManager.instance) {
+        if (!config.root && UploadPreviewImgManager.instance) {
             return UploadPreviewImgManager.instance;
         }
-        UploadPreviewImgManager.instance = this;
+        if (!config.root) UploadPreviewImgManager.instance = this;
+        this.root = typeof config.root === 'string' ? document.querySelector(config.root) : (config.root ?? document);
+        if (!(this.root instanceof HTMLElement) && this.root !== document) throw new Error('UploadPreview: root non valido.');
+        const instanceId = config.instanceId ?? '';
+        if (typeof instanceId !== 'string' || (instanceId && !/^[a-zA-Z0-9_-]+$/.test(instanceId))) throw new Error('UploadPreview: instanceId non valido.');
+        const suffix = instanceId ? '-' + instanceId : '';
+        this.saveSelector = '#saveImages' + suffix;
+        this.onFilesChange = config.onFilesChange ?? null;
+        this.events = new AbortController();
+        this.destroyed = false;
 
         this.saveImagesUrl = config.saveImagesUrl ?? urlbase + 'backend/uploadPreview/saveImages';
 
         /* Salviamo i selettori stringa, NON i nodi del DOM, così rimangono validi per sempre */
-        this.inputSelector = '#inputImages';
-        this.previewSelector = '#previewImages';
-        this.triggerSelector = '#buttonImages';
-        this.dropZoneSelector = '#drop-zone-area';
+        this.inputSelector = '#inputImages' + suffix;
+        this.previewSelector = '#previewImages' + suffix;
+        this.triggerSelector = '#buttonImages' + suffix;
+        this.dropZoneSelector = '#drop-zone-area' + suffix;
 
         this.galleryOneManager = galleryOneManager;
 
@@ -30,11 +40,11 @@ export class UploadPreviewImgManager {
 
     /* Recupera il form responsabile del salvataggio delle immagini */
     getUnsavedForm() {
-        const standaloneForm = document.querySelector('#saveImages[data-unsaved-check]');
+        const standaloneForm = this.root.querySelector(`${this.saveSelector}[data-unsaved-check]`);
 
         if (standaloneForm) return standaloneForm;
 
-        const input = document.querySelector(this.inputSelector);
+        const input = this.root.querySelector(this.inputSelector);
 
         return input?.closest('form[data-unsaved-check]') || null;
     }
@@ -46,6 +56,7 @@ export class UploadPreviewImgManager {
         if (form) {
             setUnsavedExternalState(form, this.files.length > 0);
         }
+        if (typeof this.onFilesChange === 'function') this.onFilesChange(this.files);
     }
 
     /* Animazione ingresso miniatura */
@@ -81,7 +92,7 @@ export class UploadPreviewImgManager {
             if (element.parentNode) element.parentNode.removeChild(element);
             
             /* Aggiornato: Se la coda è vuota, puliamo del tutto il contenitore principale */
-            const previewContainer = document.querySelector(this.previewSelector);
+            const previewContainer = this.root.querySelector(this.previewSelector);
             if (previewContainer && this.files.length === 0) {
                 previewContainer.innerHTML = '';
             }
@@ -92,19 +103,19 @@ export class UploadPreviewImgManager {
     bindEvents() {
 
         /* 1. Click sul pulsante Scegli Immagini OPPURE sull'area Drop Zone */
-        document.addEventListener('click', e => {
+        this.root.addEventListener('click', e => {
             const btn = e.target.closest(this.triggerSelector);
             const dropZone = e.target.closest(this.dropZoneSelector);
             
             /* Se il click non è né sul pulsante né sull'area drop, esce */
             if ( ! btn && ! dropZone) return;
             
-            const input = document.querySelector(this.inputSelector);
+            const input = this.root.querySelector(this.inputSelector);
             if (input) input.click();
-        });
+        }, { signal: this.events.signal });
 
         /* 2. Cambio stato dell'input file (Selezione immagini) */
-        document.addEventListener('change', e => {
+        this.root.addEventListener('change', e => {
             if ( ! e.target.matches(this.inputSelector)) return;
 
             const newFiles = Array.from(e.target.files);
@@ -114,26 +125,26 @@ export class UploadPreviewImgManager {
                 }
             });
             e.target.value = ''; /* Reset immediato del valore nativo */
-        });
+        }, { signal: this.events.signal });
 
         /* 3. Rimozione della miniatura */
-        document.addEventListener('click', e => {
+        this.root.addEventListener('click', e => {
             const removeBtn = e.target.closest('.remove-preview');
             if ( ! removeBtn) return;
 
             /* Sicurezza: verifichiamo che il pulsante appartenga al nostro contenitore attivo */
-            const previewContainer = document.querySelector(this.previewSelector);
+            const previewContainer = this.root.querySelector(this.previewSelector);
             if ( ! previewContainer || !previewContainer.contains(removeBtn)) return;
 
             const id = removeBtn.dataset.id;
             this.files = this.files.filter(f => f.id !== id);
             this.syncUnsavedState();
             this.removePreview(id);
-        });
+        }, { signal: this.events.signal });
 
         /* 4. Submit del Form "Salva Immagini" autonomo */
-        document.addEventListener('submit', async e => {
-            if ( ! e.target.matches('#saveImages')) return;
+        this.root.addEventListener('submit', async e => {
+            if ( ! e.target.matches(this.saveSelector)) return;
 
             e.preventDefault();
 
@@ -147,27 +158,27 @@ export class UploadPreviewImgManager {
             } finally {
                 this.isSubmitting = false;
             }
-        });
+        }, { signal: this.events.signal });
 
         /* 5. Effetti visivi Drag & Drop */
-        document.addEventListener('dragover', e => {
+        this.root.addEventListener('dragover', e => {
             e.preventDefault(); 
             const dropZone = e.target.closest(this.dropZoneSelector);
             if (dropZone) {
                 dropZone.classList.add('is-dragover');
             }
-        });
+        }, { signal: this.events.signal });
 
-        document.addEventListener('dragleave', e => {
+        this.root.addEventListener('dragleave', e => {
             e.preventDefault();
             const dropZone = e.target.closest(this.dropZoneSelector);
             if (dropZone) {
                 dropZone.classList.remove('is-dragover');
             }
-        });
+        }, { signal: this.events.signal });
 
         /* 6. Gestione del rilascio file (Drop) */
-        document.addEventListener('drop', e => {
+        this.root.addEventListener('drop', e => {
             e.preventDefault(); 
             const dropZone = e.target.closest(this.dropZoneSelector);
             
@@ -182,7 +193,7 @@ export class UploadPreviewImgManager {
                     }
                 });
             }
-        });
+        }, { signal: this.events.signal });
     }
 
     /* Generazione anteprima locale */
@@ -195,6 +206,7 @@ export class UploadPreviewImgManager {
 
         const reader = new FileReader();
         reader.onload = e => {
+            if (this.destroyed) return;
             const col = document.createElement('div');
             col.className = 'col-6 col-md-4 col-lg-3 mb-3';
             col.dataset.id = id;
@@ -216,7 +228,7 @@ export class UploadPreviewImgManager {
     }
 
     removePreview(id) {
-        const previewContainer = document.querySelector(this.previewSelector);
+        const previewContainer = this.root.querySelector(this.previewSelector);
         if ( ! previewContainer) return;
 
         const el = previewContainer.querySelector(`[data-id="${id}"]`);
@@ -227,7 +239,7 @@ export class UploadPreviewImgManager {
     }
 
     getRow() {
-        const previewContainer = document.querySelector(this.previewSelector);
+        const previewContainer = this.root.querySelector(this.previewSelector);
         if ( ! previewContainer) return null;
 
         let row = previewContainer.querySelector('.row');
@@ -244,7 +256,7 @@ export class UploadPreviewImgManager {
     reset() {
         this.files = [];
         this.syncUnsavedState();
-        const previewContainer = document.querySelector(this.previewSelector);
+        const previewContainer = this.root.querySelector(this.previewSelector);
         if (previewContainer) {
             previewContainer.innerHTML = '';
         }
@@ -256,6 +268,9 @@ export class UploadPreviewImgManager {
 
             /* Costruiamo il FormData qui dentro */
             const formData = new FormData(formElement);
+            // Fotografa anche il reload prima che la coda globale disabiliti i campi di altri form.
+            const galleryForm = this.galleryOneManager?.root.querySelector(this.galleryOneManager.formSelector);
+            const galleryData = galleryForm ? new FormData(galleryForm) : null;
 
             /* Iniettiamo i file con i loro ID reali prima dell'invio */
             this.files.forEach(({ id, file }) => {
@@ -268,12 +283,13 @@ export class UploadPreviewImgManager {
             });
 
             const data = await response.json();
+            if (this.destroyed) return;
 
             /* Gestione Errori di Validazione */
             if (data.imagesErrors) {
 
                 if (typeof handleValidationImages === 'function') {
-                    handleValidationImages(data.imagesErrors);
+                    handleValidationImages(data.imagesErrors, this.root);
                 }
                 
                 if (data.message && typeof showAlert === 'function') {
@@ -299,10 +315,8 @@ export class UploadPreviewImgManager {
                 /* Aggiornamento automatico della galleria esistente (Decoupling) */
                 if (this.galleryOneManager) {
                     /* Recuperiamo il form di reload nascosto della galleria (#getImages) */
-                    const galleryForm = document.querySelector('#getImages');
-                    if (galleryForm) {
-                        const reloadData = new FormData(galleryForm);
-                        await this.galleryOneManager.refresh(reloadData);
+                    if (galleryData) {
+                        await this.galleryOneManager.refresh(galleryData);
                     }
                 }
             }
@@ -310,4 +324,17 @@ export class UploadPreviewImgManager {
             console.error('Errore durante il salvataggio delle immagini:', err);
         }
     }
+
+    /** Scollega l'istanza quando un pannello dinamico viene rimosso; le risposte tardive sono ignorate. */
+    destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.events.abort();
+        const form = this.getUnsavedForm();
+        if (form) setUnsavedExternalState(form, false);
+        this.files = [];
+        this.onFilesChange = null;
+        if (UploadPreviewImgManager.instance === this) UploadPreviewImgManager.instance = null;
+    }
+
 }

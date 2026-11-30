@@ -105,8 +105,10 @@ return [
         'searchTitle' => 'Título',
     ],
     'actions' => [
+        'dragStep' => 'Reordenar paso: arrastra o pulsa Espacio y usa las flechas',
         'readNote' => 'Haz clic para leer',
         'addStep' => 'Añadir paso',
+        'editStep' => 'Editar paso',
         'removeStep' => 'Eliminar paso',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Add note',
         'close' => 'Close',
         'save' => 'Save',
-        'moveUp' => 'Move up',
-        'moveDown' => 'Move down',
         'show' => 'Detalle',
         'edit' => 'Modificar',
         'softDelete' => 'Eliminar',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => 'Mostrar metadatos',
     ],
     'messages' => [
+        'confirmDeleteStep' => '¿Eliminar definitivamente este paso y sus notas?',
+        'stepsChanged' => 'El orden de los pasos ha cambiado. Recarga el panel e inténtalo de nuevo.',
+        'stepOrderSaved' => 'Orden de los pasos actualizado.',
+
         'noteSaveNotice' => 'La nota se guarda en la tarea o el paso indicado.',
         'confirmDeleteNote' => '¿Eliminar esta nota definitivamente?',
         'noteDeleted' => 'Nota eliminada definitivamente.',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => 'Se permite un máximo de 100 pasos.',
         'invalidStep' => 'Each step requires valid text up to 255 characters.',
         'foreignStep' => 'A supplied step does not belong to this task.',
-        'stepInUse' => 'Este paso tiene operaciones vinculadas: elimina primero esos vínculos.',
         'projectUnavailable' => 'The project is unavailable.',
         'notFound' => 'The task does not belong to this project or application or has been deleted.',
         'saveSuccess' => 'Task and steps saved.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'The task context cannot be changed after creation.',
         'contextInactive' => 'The task or its context is deleted. Restore it before working.',
         'notTrashed' => 'The item is not deleted.',
-        'hasReferences' => 'Elimina primero las operaciones vinculadas a la tarea o a sus pasos.',
         'softDeleteSuccess' => 'Task moved to trash.',
         'restoreDeleteSuccess' => 'Task restored.',
         'hardDeleteSuccess' => 'Task permanently deleted.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => '¿Recargar los pasos y descartar los cambios y notas en borrador sin guardar?',
+        'emptyStepsDraft' => 'Todavía no se han creado pasos.',
+        'emptyNotesDraft' => 'Todavía no se han creado notas.',
+        'emptyLinkedSteps' => 'No hay pasos.',
+        'stepSaveNotice' => 'El paso se añadirá a la tarea al guardar.',
         'notes' => 'Notes',
         'noNotes' => 'No notes linked to this task or its steps.',
         'reloadError' => 'No se pudo recargar el panel. Inténtalo de nuevo.',

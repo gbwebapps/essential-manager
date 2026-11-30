@@ -136,6 +136,7 @@ class StudioModel extends BackendModel
             endforeach;
             if ( ! $this->db->transStatus()): throw new \RuntimeException('Studio task deletion failed.'); endif;
             $this->db->transCommit();
+            StudioTaskImagesModel::removeTaskFiles($uuid);
             return $result;
         } catch (\Throwable $error) {
             $this->db->transRollback(); $this->db->resetTransStatus();

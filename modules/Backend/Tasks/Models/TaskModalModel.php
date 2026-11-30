@@ -58,7 +58,7 @@ class TaskModalModel extends TasksModel
     }
 
     /**
-     * Salva il form completo con contesto, riferimento Studio, nota iniziale e note dei nuovi passi.
+     * Salva il form completo con contesto, riferimento Studio e operazioni sulle note del task e di tutti i passi.
      * @param array $posts Dati non attendibili, validati insieme alle note prima della transazione.
      * @param object|null $original Task autorizzato dal controller, null per Add.
      * @param string|null $adminUuid Amministratore autenticato.
@@ -147,6 +147,99 @@ class TaskModalModel extends TasksModel
         foreach ($data['steps'] as $index => &$step): $step['notes'] = $stepNotes[$index] ?? []; endforeach;
         unset($step);
         return ['result' => true, 'data' => $data];
+    }
+
+    /**
+     * Valida una bozza di modifica senza scritture; restituisce dati completi per l'editor e sole operazioni effettive per il commit.
+     * @param array $posts Campi non attendibili del task, con note complete o operazioni esplicite.
+     * @param object|null $original Task letto nel contesto autorizzato, null per una nuova bozza.
+     * @param array $permissions Permessi server delle note.
+     * @param bool $canComplete Permesso server di completamento.
+     * @return array Data normalizzati e posts salvabili oppure errori aggregati; nessuna transazione o scrittura.
+     */
+    public function validateEditorDraft(array $posts, ?object $original, array $permissions, bool $canComplete): array
+    {
+        if ($original === null):
+            $result = $this->validateDraftPayload($posts, $permissions);
+            if ($result['result'] && $result['data']['status'] === 'completed' && ! $canComplete): return $this->invalidNotes(['status'=>lang('backend/tasks.messages.completionForbidden')]); endif;
+            if ($result['result']): $result['posts'] = $result['data']; endif;
+            return $result;
+        endif;
+        $errors = [];
+        if (($posts['uuid'] ?? null) !== $original->uuid): $errors['uuid'] = lang('backend/tasks.messages.invalidData'); endif;
+        $byStep = [];
+        foreach ($original->steps as $step): $byStep[$step->uuid] = $step; endforeach;
+        if (isset($posts['notes'])): $this->removeUnchangedDraftNotes($posts['notes'], $original->notes, $errors, 'notes', $permissions['edit'] ?? false); endif;
+        if (is_array($posts['steps'] ?? null)):
+            foreach ($posts['steps'] as $index => &$step):
+                if (is_array($step) && isset($step['notes'])):
+                    $this->removeUnchangedDraftNotes($step['notes'], $byStep[is_string($step['uuid'] ?? null) ? $step['uuid'] : '']->notes ?? [], $errors, 'steps.'.$index.'.notes', $permissions['edit'] ?? false);
+                endif;
+            endforeach;unset($step);
+        endif;
+        [$notes, $stepNotes] = $this->extractNotes($posts, true, $permissions, $errors);
+        $checked = $this->validatePayload($posts, true); $errors += $checked['errors'] ?? [];
+        if ($errors): return $this->invalidNotes($errors); endif;
+        $data = $checked['data']; $operations = $data; $operations['notes'] = $notes;
+        $data['notes'] = $this->mergeDraftNotes($original->notes, $notes, $errors, 'notes');
+        $newSteps = false; $allDone = $data['steps'] !== [];
+        foreach ($data['steps'] as $index => &$step):
+            $previous = $step['uuid'] !== '' ? ($byStep[$step['uuid']] ?? null) : null;
+            if ($step['uuid'] !== '' && $previous === null): $errors['steps.'.$index.'.title'] = lang('backend/tasks.messages.foreignStep'); endif;
+            $newSteps = $newSteps || $previous === null;
+            $allDone = $allDone && ($previous->completed ?? false);
+            $operations['steps'][$index]['notes'] = $stepNotes[$index] ?? [];
+            $step['notes'] = $this->mergeDraftNotes($previous->notes ?? [], $stepNotes[$index] ?? [], $errors, 'steps.'.$index.'.notes');
+            $step['completed'] = (bool) ($previous->completed ?? ($data['status'] === 'completed'));
+        endforeach;unset($step);
+        if ( ! $canComplete && (($original->status === 'completed' && $data['status'] !== 'completed') || ($data['status'] === 'completed' && ($original->status !== 'completed' || $newSteps)) || ($original->status !== 'completed' && $allDone))):
+            $errors['status'] = lang('backend/tasks.messages.completionForbidden');
+        endif;
+        return $errors ? $this->invalidNotes($errors) : ['result'=>true,'data'=>$data,'posts'=>$operations];
+    }
+
+    /**
+     * Conserva la lettura di note immutate anche senza il permesso di modifica.
+     * @param mixed $items Note non attendibili, modificate per riferimento.
+     * @param array $original Note autorizzate del proprietario corrente.
+     * @param array $errors Errori aggregati per riferimento.
+     * @param string $path Prefisso dei campi nell'editor.
+     * @param bool $canEdit Permesso server di modifica note.
+     * @return void Le operazioni restanti passano al validatore ordinario.
+     */
+    private function removeUnchangedDraftNotes(mixed &$items, array $original, array &$errors, string $path, bool $canEdit): void
+    {
+        if ( ! is_array($items) || ! array_is_list($items) || count($items) > 1000): return; endif;
+        $byUuid = []; foreach ($original as $note): $byUuid[$note->uuid] = $note; endforeach;
+        foreach ($items as $index => $item):
+            if ( ! is_array($item) || array_diff(array_keys($item), ['uuid','version','content']) || ! is_string($item['uuid'] ?? null)): continue; endif;
+            $previous = $byUuid[$item['uuid']] ?? null;
+            if ($previous && is_string($item['version'] ?? null) && ! hash_equals($previous->version, $item['version'])): $errors[$path.'.'.$index.'.content'] = lang('backend/tasks.modal.noteChanged'); endif;
+            if (!$canEdit && $previous && ($item['version'] ?? null) === $previous->version && ($item['content'] ?? null) === $previous->content): unset($items[$index]); endif;
+        endforeach;
+        $items = array_values($items);
+    }
+
+    /**
+     * Compone l'anteprima completa preservando versioni originali ed eliminazioni in bozza.
+     * @param array $original Note lette nel proprietario autorizzato.
+     * @param array $operations Operazioni già validate per struttura e permessi.
+     * @param array $errors Errori aggregati per riferimento.
+     * @param string $path Prefisso dei campi nell'editor.
+     * @return array Note riapribili nel modale, comprese le eliminazioni ancora da confermare.
+     */
+    private function mergeDraftNotes(array $original, array $operations, array &$errors, string $path): array
+    {
+        $items = [];foreach ($original as $note): $items[$note->uuid] = ['uuid'=>$note->uuid,'version'=>$note->version,'content'=>$note->content];endforeach;
+        $added = [];
+        foreach ($operations as $index => $note):
+            if ( ! isset($note['uuid'])): $added[] = $note; continue; endif;
+            if ( ! isset($items[$note['uuid']]) || ! hash_equals($items[$note['uuid']]['version'], $note['version'])):
+                $errors[$path.'.'.$index.'.content'] = lang('backend/tasks.modal.noteChanged'); continue;
+            endif;
+            $items[$note['uuid']] = $note;
+        endforeach;
+        return [...array_values($items), ...$added];
     }
 
     /**

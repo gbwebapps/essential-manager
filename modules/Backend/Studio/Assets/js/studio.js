@@ -1,4 +1,5 @@
-import './tasks.js';
+import { parkStudioImages, mountStudioImages, forgetStudioImages } from './StudioImages.js';
+import { initShowStepSort, replaceRelatedPanel } from './tasks.js';
 import { ListLightManager } from './modules/Crud.js';
 import { urlbase, apiFetch, askConfirm, showAlert, smoothReplace } from './backend.js';
 import { updateNavigationCounts, showModalMessages } from './ManagerFeedback.js';
@@ -10,20 +11,35 @@ const lists = new Map();
 /** @param {Object} data Risposta server. @returns {void} Aggiorna solo i conteggi autorizzati. */
 function counts(data) {
     updateNavigationCounts(data);
-    if (Number.isSafeInteger(data.navigationCounts?.studio)) document.querySelectorAll('[data-studio-task-count]').forEach(n => { n.textContent = String(Number.isSafeInteger(data.studioList?.taskCount) ? data.studioList.taskCount : data.navigationCounts.studio); });
+    if (Number.isSafeInteger(data.navigationCounts?.studio)) document.querySelectorAll('[data-studio-task-count]').forEach(n => { n.textContent = String(data.navigationCounts.studio); });
+    if (Number.isSafeInteger(data.archiveCount)) document.querySelectorAll('[data-studio-archive-count]').forEach(n => { n.textContent=String(data.archiveCount); });
     if (Number.isSafeInteger(data.noteCount)) document.querySelectorAll('[data-studio-note-count]').forEach(n => { n.textContent = String(data.noteCount); });
 }
 
 /** @param {Object} data Risposta della lettura o della mutazione. @param {Object} context Token locale. @returns {Promise<void>} Usa i partial già ricevuti, senza altre richieste nel flusso ordinario. */
 async function applyStudio(data, context) {
-    const list = lists.get(context?.key || data.studioList?.kind);
+    const list = lists.get(context?.key || data.studioList?.key || data.studioList?.kind);
     if (!list || !data.studioList) { counts(data); return; }
+    if (list.isCurrent(context)) parkStudioImages(list.results);
+    // La lista conserva il renderer globale; prima anima il dettaglio cambiato nella sua card.
+    if (context?.mutation && list.isCurrent(context)) {
+        const template = document.createElement('template');
+        template.innerHTML = data.studioList.output;
+        for (const panel of list.results.querySelectorAll('[data-studio-task]')) {
+            const next = template.content.querySelector(`[data-studio-task="${panel.dataset.studioTask}"]`);
+            if (next && panel.querySelector('[data-studio-toggle]')?.getAttribute('aria-expanded') === 'true') {
+                await replaceRelatedPanel(panel, next.innerHTML, () => mountStudioImages(root));
+            }
+        }
+    }
     const applied = await list.apply(data.studioList, context);
+    mountStudioImages(root);
     if (!applied) {
         // Una ricerca inviata durante un salvataggio deve rileggere i dati dopo il commit.
         if (context.mutation) await list.load();
         return;
     }
+    initShowStepSort();
     counts(data);
     if (typeof data.studioOverview === 'string') {
         const container = document.getElementById('studio-overview-container');
@@ -34,8 +50,8 @@ async function applyStudio(data, context) {
 root?.querySelectorAll('[data-studio-list]').forEach(section => {
     const kind = section.dataset.studioList;
     const list = new ListLightManager({
-        root: section, key: kind, url: endpoint(kind === 'tasks' ? 'getTasks' : 'getNotes'),
-        storageKey: root.dataset.archiveList === 'archived' ? `ListLightManager:${location.pathname}:${kind}` : '',
+        root: section, key: kind, url: endpoint(kind === 'notes' ? 'getNotes' : 'getTasks'),
+        storageKey: kind === 'archived' ? `ListLightManager:${new URL(endpoint('archived'),location.href).pathname}:tasks` : '',
         requestField: 'studioList', errorMessage: root.dataset.saveError,
         selectors: {
             results: '[data-studio-results]', search: '[data-studio-search]',
@@ -45,8 +61,8 @@ root?.querySelectorAll('[data-studio-list]').forEach(section => {
         },
         sanitizeSearch: value => value.replace(/[<>"%'`\\\u0000-\u001f\u007f]/g, ''),
         getState: (state, instance) => ({
-            ...state, archive: kind === 'tasks' ? root.dataset.archiveList : 'active',
-            opened: kind === 'tasks' ? [...instance.results.querySelectorAll('[data-studio-task]')]
+            ...state, archive: kind === 'archived' ? 'archived' : 'active',
+            opened: kind !== 'notes' ? [...instance.results.querySelectorAll('[data-studio-task]')]
                 .filter(panel => panel.querySelector('[data-studio-toggle]')?.getAttribute('aria-expanded') === 'true')
                 .map(panel => panel.dataset.studioTask) : []
         })
@@ -66,7 +82,8 @@ root?.querySelectorAll('[data-studio-list]').forEach(section => {
 /** Le azioni condivise ricevono lo stato della lista e restituiscono direttamente i suoi partial. */
 document.addEventListener('essential:task-request', event => {
     if (!root || !lists.has('tasks')) return;
-    event.detail.context = lists.get('tasks').attach(event.detail.body);
+    const key=event.detail.source?.closest('[data-studio-list]')?.dataset.studioList || root.querySelector('[data-studio-list].active')?.dataset.studioList;
+    event.detail.context=lists.get(key === 'archived' ? 'archived' : 'tasks').attach(event.detail.body);
 });
 document.addEventListener('essential:task-response', event => {
     if (!root || !event.detail.data.studioList) return;
@@ -76,15 +93,16 @@ document.addEventListener('essential:task-response', event => {
 
 document.addEventListener('shown.bs.tab', event => {
     if (!root || !event.target.matches('.studio-tab')) return;
-    const kind = event.target.id === 'studio-tasks-tab' ? 'tasks' : 'notes';
-    history.replaceState(history.state, '', urlbase + 'backend/studio' + (kind === 'notes' ? '/notes' : (root.dataset.archiveList === 'archived' ? '/archived' : '')));
-    if (!lists.get(kind)?.loaded) lists.get(kind)?.load();
+    const kind=event.target.dataset.studioTab;
+    history.replaceState(history.state, '', urlbase + 'backend/studio' + (kind === 'tasks' ? '' : '/'+kind));
+    lists.get(kind)?.load();
 });
 
 /** @param {HTMLElement} previous Pannello chiuso. @param {HTMLElement} next Pannello caricato. @returns {Promise<void>} Apertura morbida del contenuto richiesto esplicitamente. */
 async function replaceTask(previous, next) {
     const height = previous.getBoundingClientRect().height;
     previous.replaceWith(next);
+    mountStudioImages(root);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const animation = next.animate([{ height: `${height}px` }, { height: `${next.getBoundingClientRect().height}px` }], { duration: 220, easing: 'ease-in-out' });
     try { await animation.finished; } finally { animation.cancel(); }
@@ -121,6 +139,7 @@ document.addEventListener('click', async event => {
         if (!panel.isConnected) return;
         const template = document.createElement('template'); template.innerHTML = data.output;
         await replaceTask(panel, template.content.firstElementChild);
+        initShowStepSort();
     } catch (_) { showAlert('danger', root.dataset.saveError); }
     finally { panel.removeAttribute('aria-busy'); }
 });
@@ -167,9 +186,11 @@ document.addEventListener('submit', async event => {
     controls.forEach(([node]) => { node.disabled = true; });
     try {
         if (!await askConfirm(form.dataset.confirm)) return;
-        const context = lists.get(kind).attach(body);
+        const key=form.closest('[data-studio-list]')?.dataset.studioList || kind;
+        const context = lists.get(key).attach(body);
         const response = await apiFetch(endpoint(kind === 'tasks' ? 'deleteTask' : 'deleteNote'), { method: 'POST', body }); const data = await response.json();
         if (data.result !== true) { showAlert('danger', data.message); return; }
+        if (kind === 'tasks') forgetStudioImages(body.get('uuid'));
         await applyStudio(data, context); if (data.message) showAlert('success', data.message);
     } catch (_) { showAlert('danger', root.dataset.saveError); }
     finally { controls.forEach(([node, disabled]) => { node.disabled = disabled; }); delete form.dataset.busy; }

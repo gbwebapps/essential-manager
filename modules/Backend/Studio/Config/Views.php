@@ -7,6 +7,7 @@ use CodeIgniter\Config\BaseConfig;
 /** Percorsi delle viste del solo modulo Studio. */
 class Views extends BaseConfig
 {
+    public const TASK_IMAGES_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\taskImagesPartial';
     public const ADD_VIEW = 'Modules\\Backend\\Studio\\Views\\tasks\\addView';
     public const EDIT_VIEW = 'Modules\\Backend\\Studio\\Views\\tasks\\editView';
     public const SHOW_VIEW = 'Modules\\Backend\\Studio\\Views\\tasks\\showView';

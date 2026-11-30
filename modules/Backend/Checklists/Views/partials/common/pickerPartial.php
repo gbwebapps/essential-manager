@@ -2,7 +2,7 @@
     <?php $pickerId = $pickerId ?? 'task-checklist'; ?>
     <?php $availableChecklists = model(\Modules\Backend\Checklists\Models\ChecklistsModel::class)->options(); ?>
     <div class="mb-3" data-checklist-picker data-endpoint="<?= esc(base_url('backend/checklists/getItems'), 'attr'); ?>" data-error="<?= esc(lang('backend/checklists.messages.saveError'), 'attr'); ?>" data-limit="<?= esc(lang('backend/checklists.messages.stepLimit'), 'attr'); ?>">
-        <label for="<?= esc($pickerId, 'attr'); ?>" class="form-label" data-checklist-label><?= ui_text('backend/checklists.labels.template', [], false); ?></label>
+        <label for="<?= esc($pickerId, 'attr'); ?>" class="form-label" data-checklist-label><i class="fa-solid fa-clipboard-check fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/checklists.labels.template', [], false); ?></label>
         <div class="d-flex flex-nowrap align-items-center gap-2">
             <div class="flex-grow-1" style="min-width: 0; flex-basis: 0;">
                 <select id="<?= esc($pickerId, 'attr'); ?>" class="form-select" data-checklist-choice <?= $availableChecklists === [] ? 'disabled' : ''; ?>>

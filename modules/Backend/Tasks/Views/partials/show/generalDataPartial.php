@@ -1,5 +1,5 @@
 <?php $workable = $task->deleted_at === null && $task->owner_deleted_at === null && $task->archived_at === null; $isCurrent = ($currentTask->uuid ?? null) === $task->uuid; ?>
-<div class="card-body">
+<div class="card-body"<?= ($studioTaskContext ?? false) ? ' data-studio-images-writable="' . (($workable && \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin, 'tasks_edit')) ? 'true' : 'false') . '"' : ''; ?>>
     <div class="row">
         <div class="col-12 col-lg-6 mb-3">
             <ul class="list-group list-group-flush">
@@ -13,16 +13,11 @@
                 <li class="list-group-item fw-bold text-break"><?= esc(\Modules\Backend\Tasks\Libraries\TasksClass::contextLabel($task)); ?></li>
             </ul>
         </div>
-        <?php if ((int) ($task->is_studio ?? 0) === 1 && ! empty($task->reference)): ?>
-            <div class="col-12 mb-3"><?= view('Modules\Backend\Studio\Views\partials\referencePartial', ['task' => $task, 'currentAdmin' => $currentAdmin], ['saveData' => false]); ?></div>
-        <?php endif; ?>
-        <?php if (trim((string) ($task->description ?? '')) !== ''): ?>
-        <div class="col-12 mb-3">
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item"><i class="fa-solid fa-align-left fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.description', [], false); ?></li>
-                <li class="list-group-item text-break" style="white-space: pre-wrap;"><?= esc($task->description ?? ''); ?></li>
-            </ul>
-        </div>
+        <?php if ((int) ($task->is_studio ?? 0) === 1 && ! empty($task->reference) && \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin, ($task->reference->kind === 'project' ? 'projects' : 'applications') . '_show')): ?>
+        <div class="col-12 col-lg-6 mb-3"><ul class="list-group list-group-flush">
+            <li class="list-group-item"><i class="fa-solid fa-link fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/studio.reference', [], false); ?></li>
+            <li class="list-group-item fw-bold text-break"><?= view('Modules\Backend\Studio\Views\partials\referencePartial', ['task'=>$task, 'currentAdmin'=>$currentAdmin, 'referenceField'=>true], ['saveData'=>false]); ?></li>
+        </ul></div>
         <?php endif; ?>
         <div class="col-12 col-lg-6 mb-3">
             <ul class="list-group list-group-flush">
@@ -36,6 +31,14 @@
                 <li class="list-group-item fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::PROGRESS_PARTIAL, ['completedSteps' => $task->completed_count, 'totalSteps' => $task->step_count], ['saveData' => false]); ?></li>
             </ul>
         </div>
+        <?php if (trim((string) ($task->description ?? '')) !== ''): ?>
+        <div class="col-12 mb-3">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><i class="fa-solid fa-align-left fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.description', [], false); ?></li>
+                <li class="list-group-item text-break" style="white-space: pre-wrap;"><?= esc($task->description ?? ''); ?></li>
+            </ul>
+        </div>
+        <?php endif; ?>
         <?php if ($task->archived_at !== null): ?><div class="col-12"><p class="fw-bold mb-2"><i class="fa-solid fa-box-archive me-1"></i><?= ui_text('backend/tasks.archive.readOnly', [], false); ?></p></div><?php elseif ( ! $workable): ?><div class="col-12"><p class="app-text-danger fw-bold"><?= ui_text('backend/tasks.messages.contextInactive', [], false); ?></p></div><?php endif; ?>
     </div>
     <div class="d-flex flex-row flex-wrap justify-content-end align-items-center gap-1">
@@ -56,4 +59,6 @@
         <?php endif; ?>
     </div>
 </div>
-<?= $this->include(\Modules\Backend\Tasks\Config\Views::STEPS_PARTIAL); ?>
+<?php if (! ($separateTaskSteps ?? false)): ?>
+<?= view(\Modules\Backend\Tasks\Config\Views::STEPS_PARTIAL, ['task'=>$task, 'currentAdmin'=>$currentAdmin, 'stepNotes'=>$stepNotes ?? [], 'studioTaskContext'=>$studioTaskContext ?? false, 'action'=>$action ?? ''], ['saveData'=>false]); ?>
+<?php endif; ?>

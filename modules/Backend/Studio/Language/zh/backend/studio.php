@@ -1,6 +1,8 @@
 <?php declare(strict_types = 1);
 
 return [
+    'archived' => '已归档',
+
     'reference' => '关联',
     'noReference' => '无关联',
     'retainedReference' => '现有关联',

@@ -87,6 +87,7 @@ return [
         'noDataChanged' => 'Aucune modification n\'a été effectuée.',
         'validationErrors' => 'Erreurs de validation.',
         'invalidData' => 'The submitted data is invalid.',
+        'relatedChanged' => 'Les données liées ont changé. Rechargez les données et réessayez.',
         'invalidDateRange' => 'The end date precedes the start date.',
         'invalidParent' => 'The source project is unavailable or creates a circular relationship.',
         'cannotModifyDeleted' => 'Restore the project before editing it.',

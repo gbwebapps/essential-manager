@@ -671,55 +671,6 @@ create table if not exists `essential_manager`.`admin_work_state` (
         check (`work_context` in ('activities', 'studio'))
 ) engine = innodb default charset = utf8mb4 collate = utf8mb4_general_ci;
 
--- TABELLA operation_runs
--- PERMESSI operations
--- operations_show_all
--- operations_show
--- operations_check
--- operations_tests
--- operations_update
--- operations_commit
--- operations_push
--- operations_clone
--- I comandi ammessi e i relativi argomenti vengono controllati dal modulo Operations.
--- execute_name conserva il nome della destinazione usato da execute/installations.php.
-create table if not exists `essential_manager`.`operation_runs` (
-    `id` int unsigned auto_increment unique,
-    `uuid` char(36) not null unique,
-    `project_uuid` char(36) null default null,
-    `application_uuid` char(36) null default null,
-    `task_uuid` char(36) null default null,
-    `step_uuid` char(36) null default null,
-    `operation` varchar(50) not null,
-    `execute_name` varchar(100) not null,
-    `parameters` json null,
-    `status` enum('pending', 'running', 'succeeded', 'failed', 'cancelled') not null default 'pending',
-    `admin_uuid` char(36) null default null,
-    `admin_name` varchar(255) not null,
-    `created_at` datetime not null,
-    `started_at` datetime null default null,
-    `finished_at` datetime null default null,
-    `exit_code` int null default null,
-    `report_path` varchar(1024) null default null,
-    `error_message` text null,
-    primary key (`uuid`),
-    index (`id`),
-    index (`admin_uuid`),
-    index `idx_operation_runs_application_created_at` (`application_uuid`, `created_at`),
-    index `idx_operation_runs_project_task` (`project_uuid`, `task_uuid`),
-    index `idx_operation_runs_application_task` (`application_uuid`, `task_uuid`),
-    index `idx_operation_runs_project_created_at` (`project_uuid`, `created_at`),
-    index `idx_operation_runs_task_step` (`task_uuid`, `step_uuid`),
-    index (`step_uuid`),
-    index `idx_operation_runs_status_created_at` (`status`, `created_at`),
-    constraint `chk_operation_runs_context`
-        check ((`project_uuid` is not null) + (`application_uuid` is not null) = 1),
-    constraint `chk_operation_runs_task_step`
-        check (`step_uuid` is null or `task_uuid` is not null),
-    constraint `chk_operation_runs_dates`
-        check (`finished_at` is null or `started_at` is null or `finished_at` >= `started_at`)
-) engine = innodb default charset = utf8mb4 collate = utf8mb4_general_ci;
-
 -- VINCOLI foreign key ESTERNI (Puntati su essential_manager)
 alter table `essential_manager`.`admins_permissions`
 add constraint `fk_admins_permissions_admin_uuid`
@@ -845,34 +796,6 @@ foreign key (`admin_uuid`) references `essential_manager`.`admins`(`uuid`) on up
 alter table `essential_manager`.`admin_work_state`
 add constraint `fk_admin_work_state_task_uuid`
 foreign key (`task_uuid`) references `essential_manager`.`tasks`(`uuid`) on update cascade on delete set null;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_application_uuid`
-foreign key (`application_uuid`) references `essential_manager`.`applications`(`uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_project_task`
-foreign key (`project_uuid`, `task_uuid`) references `essential_manager`.`tasks`(`project_uuid`, `uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_application_task`
-foreign key (`application_uuid`, `task_uuid`) references `essential_manager`.`tasks`(`application_uuid`, `uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_project_uuid`
-foreign key (`project_uuid`) references `essential_manager`.`projects`(`uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_task_uuid`
-foreign key (`task_uuid`) references `essential_manager`.`tasks`(`uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_task_step`
-foreign key (`task_uuid`, `step_uuid`) references `essential_manager`.`task_steps`(`task_uuid`, `uuid`) on update restrict on delete restrict;
-
-alter table `essential_manager`.`operation_runs`
-add constraint `fk_operation_runs_admin_uuid`
-foreign key (`admin_uuid`) references `essential_manager`.`admins`(`uuid`) on update cascade on delete set null;
 
 alter table `essential_manager`.`studio_task_references`
 add constraint `fk_studio_task_references_task_uuid`

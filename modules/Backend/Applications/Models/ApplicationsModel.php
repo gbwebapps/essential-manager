@@ -197,6 +197,12 @@ class ApplicationsModel extends BackendModel
         }
     }
 
+    /** @param array $posts Campi Edit non attendibili. @return array Validazione senza scritture, condivisa dal commit delle bozze. */
+    public function validateEditPayload(array $posts): array
+    {
+        return $this->validatePayload($posts, true);
+    }
+
     /**
      * Confronta i dati con hasDataChanged e aggiorna i soli campi editabili verificando origine e stato dell’applicazione sotto lock.
      * @param array $posts Campi del form di modifica, compreso uuid.
@@ -275,7 +281,7 @@ class ApplicationsModel extends BackendModel
                 $this->execute('update applications set deleted_at = null, restored_at = ?, updated_at = ? where uuid = ?', [$now, $now, $row->uuid]);
             else:
                 if ($row->deleted_at === null): throw new \DomainException(lang('backend/applications.messages.notTrashed')); endif;
-                $references = $this->db->query('select (select count(*) from tasks where application_uuid = ?) + (select count(*) from operation_runs where application_uuid = ?) as total', array_fill(0, 2, $row->uuid))->getRow();
+                $references = $this->db->query('select (select count(*) from tasks where application_uuid = ?) as total', array_fill(0, 1, $row->uuid))->getRow();
                 if ((int) $references->total > 0): throw new \DomainException(lang('backend/applications.messages.hasReferences')); endif;
                 $this->execute('delete from notes where application_uuid = ?', [$row->uuid]);
                 $this->execute('delete from applications where uuid = ?', [$row->uuid]);
@@ -332,7 +338,7 @@ class ApplicationsModel extends BackendModel
      */
     private function selectSql(): string
     {
-        return 'select applications.*, origin.name as project_name,
+        return 'select applications.*, origin.name as project_name, origin.deleted_at as project_deleted_at,
             (select count(*) from tasks where tasks.application_uuid = applications.uuid and tasks.deleted_at is null and tasks.archived_at is null) as task_count,
             (select count(*) from notes where notes.application_uuid = applications.uuid and notes.deleted_at is null) as note_count
             from applications inner join projects origin on origin.uuid = applications.project_uuid';

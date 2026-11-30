@@ -1,6 +1,10 @@
+import { StepSorter } from './StepSorter.js';
+import { UploadPreviewImgManager } from './components/UploadPreview.js';
+import { GalleryOneManager } from './components/GalleryOne.js';
 import { showModalMessages } from './ManagerFeedback.js';
 import { TaskModalEditor } from './TaskModalEditor.js';
-import { urlbase, action, apiFetch, markUnsavedClean, showAlert, initOffcanvasAutoClose, initRangeDatePicker, confirmDiscardChanges, askConfirm } from './backend.js';
+import { refreshTaskSteps } from './TaskSteps.js';
+import { urlbase, action, apiFetch, markUnsavedClean, showAlert, initOffcanvasAutoClose, initRangeDatePicker, confirmDiscardChanges, askConfirm, setUnsavedExternalState } from './backend.js';
 import { ListManager, AddManager, EditManager, DeleteManager, GeneralDataManager, MetaDataManager } from './modules/Crud.js';
 
 
@@ -86,11 +90,13 @@ const actions = {
     },
 
     add: function() {
+        mainTaskImages = document.querySelector('#tasks-add #uploadPreview') ? new StudioTaskUploadPreview() : null;
         new AddManager({
             url: taskEndpoint('add'),
             formSelector: '#tasks-add',
             resetSelector: '#add-reset',
-            containerId: 'add-tasks-container'
+            containerId: 'add-tasks-container',
+            imagePreviewManager: mainTaskImages
         }, {
             onAddBefore: body => taskFormEditor()?.appendTo(body),
             onResetAfter: data => { initTaskForm(); markUnsavedClean(document.querySelector('#tasks-add')); document.querySelectorAll('[data-navigation-count]').forEach(node => { const count = data.navigationCounts?.[node.dataset.navigationCount]; if (Number.isSafeInteger(count)) node.textContent = String(count); }); }
@@ -98,11 +104,17 @@ const actions = {
     },
 
     edit: function() {
+        mainTaskImages = document.querySelector('#tasks-edit #uploadPreview') ? new StudioTaskUploadPreview() : null;
+        const galleryOneManager = document.querySelector('#tasks-edit #galleryOne') ? new GalleryOneManager() : null;
+        // La risposta nativa include #imagesData: sostituisce il contenitore esterno evitando ID annidati.
+        if (galleryOneManager) galleryOneManager.containerId = '#galleryOne';
         new EditManager({
             url: taskEndpoint('edit'),
             formSelector: '#tasks-edit',
             refreshSelector: '#edit-refresh',
-            containerId: 'edit-tasks-container'
+            containerId: 'edit-tasks-container',
+            imagePreviewManager: mainTaskImages,
+            galleryOneManager
         }, {
             onEditBefore: body => taskFormEditor()?.appendTo(body),
             onRefreshAfter: () => { initTaskForm(); markUnsavedClean(document.querySelector('#tasks-edit')); }
@@ -111,6 +123,11 @@ const actions = {
     },
 
     show: function() {
+        if (document.querySelector('#studio-task-images')) {
+            const gallery = new GalleryOneManager();
+            gallery.containerId = '#galleryOne';
+            new UploadPreviewImgManager(gallery, { saveImagesUrl: taskEndpoint('saveImages') });
+        }
         initPanels();
     }
 };
@@ -122,8 +139,11 @@ function initPanels() {
             openedSteps = [...document.querySelectorAll('#generalData .collapse.show')].map(node => node.id);
             return action !== 'edit' || confirmDiscardChanges(document.querySelector('#tasks-edit'));
         },
-        onGeneralDataAfter: () => {
+        onGeneralDataAfter: async data => {
+            await updateStudioShowSteps(data);
+            mainTaskImages?.reset();
             initTaskForm();
+            initShowStepSort();
             openedSteps.forEach(id => {
                 const panel = document.getElementById(id);
                 panel?.classList.add('show');
@@ -154,7 +174,7 @@ function initPanels() {
     }).init();
 }
 
-export async function replaceRelatedPanel(container, output) {
+export async function replaceRelatedPanel(container, output, onReplace = null) {
     if (!container) return;
     const opened = new Set([...container.querySelectorAll('.collapse.show, .collapsing')].filter(element => {
         return container.querySelector(`[aria-controls="${element.id}"]`)?.getAttribute('aria-expanded') === 'true';
@@ -171,6 +191,7 @@ export async function replaceRelatedPanel(container, output) {
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         container.replaceChildren(template.content);
+        onReplace?.();
         return;
     }
 
@@ -179,6 +200,7 @@ export async function replaceRelatedPanel(container, output) {
     if ( ! container.isConnected) return;
     const focusId = container.contains(document.activeElement) ? document.activeElement.id : null;
     container.replaceChildren(template.content);
+    onReplace?.();
     const nextHeight = container.getBoundingClientRect().height;
     container.style.height = `${height}px`;
     container.style.overflow = 'hidden';
@@ -194,6 +216,19 @@ export async function replaceRelatedPanel(container, output) {
 }
 
 let mainTaskEditor = null;
+let mainTaskImages = null;
+
+/** Riusa UploadPreview nativo e mantiene l'unione delle bozze immagini/note nel controllo di uscita. */
+class StudioTaskUploadPreview extends UploadPreviewImgManager {
+    syncUnsavedState() {
+        const form = this.getUnsavedForm();
+        if (form) setUnsavedExternalState(form, this.files.length > 0 || Boolean(mainTaskEditor?.hasNoteChanges()));
+    }
+}
+let mainStepsBaseline = '';
+let mainOutsideBaseline = '';
+const stepState = steps => JSON.stringify([...steps.querySelectorAll('[data-step-title], [data-step-uuid]')].map(field=>[field.name,field.value]));
+const outsideState = form => JSON.stringify([...new FormData(form)].filter(([key])=>!key.startsWith('steps[')));
 
 /** Riutilizza l'editor delle bozze e libera il precedente dopo il refresh dei campi. */
 function initTaskForm() {
@@ -201,7 +236,9 @@ function initTaskForm() {
     const steps = form?.querySelector('[data-task-steps]');
     if (mainTaskEditor?.steps === steps) return;
     mainTaskEditor?.destroy();
-    mainTaskEditor = form && steps ? new TaskModalEditor(form) : null;
+    mainTaskEditor = form && steps ? new TaskModalEditor(form, { hasExternalChanges: () => Boolean(mainTaskImages?.files.length) }) : null;
+    mainStepsBaseline=steps?stepState(steps):'';
+    mainOutsideBaseline=form?outsideState(form):'';
 }
 
 /** @returns {TaskModalEditor|null} Editor attuale da serializzare prima del submit. */
@@ -211,8 +248,8 @@ function taskFormEditor() {
 }
 
 /** @param {FormData} body Payload del form. @returns {unknown} Contesto locale aggiunto dall'eventuale lista incorporata. */
-function taskRequestContext(body) {
-    const detail = { body, context: null };
+function taskRequestContext(body, source = null) {
+    const detail = { body, source, context: null };
     document.dispatchEvent(new CustomEvent('essential:task-request', { detail }));
     return detail.context;
 }
@@ -224,13 +261,96 @@ async function consumeTaskResponse(data, context) {
     return detail.handled;
 }
 
+/** Ricarica i soli passi; conserva campi generali, note del task e relativo stato non salvato. */
+document.addEventListener('click', async event=>{
+    const button=event.target.closest('[data-task-steps-reload]');
+    if (!button || button.disabled) return;
+    const edit=button.dataset.context==='edit';
+    const panel=button.closest(edit?'[data-task-steps-editor]':'[data-task-steps-panel]');
+    const form=edit?panel?.closest('#tasks-edit'):null;
+    if (!panel || panel.dataset.loading==='true') return;
+    initTaskForm();
+    if (edit && (stepState(panel)!==mainStepsBaseline || mainTaskEditor?.hasNoteChanges(true)) && !await askConfirm(panel.dataset.stepReloadConfirm)) return;
+    const outsideBaseline=mainOutsideBaseline;
+    const editor=mainTaskEditor;
+    const snapshot=edit?[stepState(panel),editor.notesState(true)]:null;
+    panel.dataset.loading='true';button.disabled=true;
+    try {
+        const body=new FormData();body.set('uuid',panel.dataset.taskUuid);body.set('context',edit?'edit':'show');
+        const response=await apiFetch(taskEndpoint('getSteps'),{method:'POST',body,loader:button});const data=await response.json();
+        if (data.result!==true) { showAlert('danger',data.message);return; }
+        if (!panel.isConnected || (edit && (editor !== mainTaskEditor || stepState(panel)!==snapshot[0] || editor.notesState(true)!==snapshot[1]))) return;
+        const template=document.createElement('template');template.innerHTML=data.output;
+        const next=template.content.querySelector(edit?'[data-task-steps-editor]':'[data-task-steps-panel]');
+        if (!next) throw new Error('Invalid Steps response');
+
+        await replaceRelatedPanel(panel,next.innerHTML);
+        if (edit) {
+            refreshTaskSteps(panel);
+            mainStepsBaseline=stepState(panel);mainOutsideBaseline=outsideBaseline;
+            if (outsideState(form)===outsideBaseline && !mainTaskEditor.hasNoteChanges() && !mainTaskImages?.files.length) markUnsavedClean(form);
+        } else { initShowStepSort(); }
+    } catch (_) {
+        showAlert('danger',panel.dataset.reloadError);
+    } finally {
+        delete panel.dataset.loading;if (button.isConnected) button.disabled=false;
+    }
+});
+
 let taskActionBusy = false;
 function lockTaskActions() {
     if (!taskActionBusy) return;
-    document.querySelectorAll('.task-action button, .task-action input[type="checkbox"]').forEach(control => {
+    document.querySelectorAll('.task-action button, .task-action input[type="checkbox"], [data-task-step-sort] [data-step-drag-handle]').forEach(control => {
         if (!control.disabled) { control.dataset.taskBusy = 'true'; control.disabled = true; }
     });
 }
+
+/** Rilegge note in Edit senza scritture né perdita silenziosa delle modifiche locali. */
+document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-editor-notes-reload]');
+    const panel = button?.closest('[data-task-note-fieldset]');
+    const form = panel?.closest('#tasks-edit');
+    if (!form || button.disabled || panel.dataset.loading === 'true') return;
+    const editor = taskFormEditor();
+    if (!editor || (editor.hasNoteChanges() && !await confirmDiscardChanges(form))) return;
+    const snapshot = editor.notesState();
+    panel.dataset.loading = 'true';
+    try {
+        const body = new FormData(); body.set('uuid', panel.dataset.taskUuid); body.set('context', 'edit');
+        const response = await apiFetch(taskEndpoint('getNotes'), { method: 'POST', body, loader: button });
+        const data = await response.json();
+        if (data.result !== true || !data.record) throw new Error('Invalid editor notes response');
+        if (!panel.isConnected || editor !== mainTaskEditor || editor.notesState() !== snapshot) return;
+        editor.reloadNotes(data.record);
+        if (stepState(editor.steps) === mainStepsBaseline && outsideState(form) === mainOutsideBaseline && !editor.hasNoteChanges() && !mainTaskImages?.files.length) markUnsavedClean(form);
+    } catch (_) {
+        if (panel.isConnected) showAlert('danger', panel.dataset.reloadError);
+    } finally { delete panel.dataset.loading; }
+});
+
+/** Rilegge i dati del solo task aperto nella lista Studio, con loader del pulsante e senza altre richieste. */
+document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-task-general-reload]');
+    const panel = button?.closest('[data-task-detail]');
+    if (!panel || button.disabled || panel.dataset.loading === 'true' || taskActionBusy) return;
+    panel.dataset.loading = 'true';
+    try {
+        const body = new FormData(); body.set('uuid', panel.dataset.taskDetail); body.set('context', 'show');
+        const response = await apiFetch(taskEndpoint('getGeneralData'), { method:'POST', body, loader:button });
+        const data = await response.json();
+        if (data.result !== true) { showAlert('danger', data.message); return; }
+        if (!panel.isConnected) return;
+        await replaceRelatedPanel(panel.querySelector('[data-task-general-content]'), data.output);
+        if (typeof data.stepsOutput === 'string') {
+            const template = document.createElement('template'); template.innerHTML = data.stepsOutput;
+            const steps = template.content.querySelector('[data-task-steps-panel]');
+            if (steps) await replaceRelatedPanel(panel.querySelector('[data-task-steps-panel]'), steps.innerHTML);
+        }
+        document.dispatchEvent(new CustomEvent('essential:studio-images-state', { detail: { panel, output: data.output } }));
+        initShowStepSort();
+    } catch (_) { if (panel.isConnected) showAlert('danger', panel.querySelector('[data-task-steps-panel]')?.dataset.reloadError); }
+    finally { delete panel.dataset.loading; }
+});
 
 /** Ricarica le note con la stessa transizione dei pannelli Applications. */
 async function reloadNotes(panel = document.querySelector('[data-task-related-panel]'), button = null) {
@@ -260,7 +380,7 @@ async function reloadNotes(panel = document.querySelector('[data-task-related-pa
 
 document.addEventListener('click', event => {
     const button = event.target.closest('[data-related-reload]');
-    const panel = button?.closest('[data-task-related-panel]');
+    const panel = button?.closest('[data-task-related-panel]') || button?.closest('[data-task-note-fieldset]')?.querySelector('[data-task-related-panel]');
     if (panel) reloadNotes(panel, button);
 });
 
@@ -285,13 +405,15 @@ document.addEventListener('submit', async event => {
             if (event.submitter.dataset.taskUuid) body.set('task_uuid', event.submitter.dataset.taskUuid);
         }
         if (checkbox) body.set('completed', checkbox.checked ? '1' : '0');
-        const context = taskRequestContext(body);
+        const context = taskRequestContext(body, form);
         const response = await apiFetch(taskEndpoint(form.dataset.endpoint), { method: 'POST', body });
         const data = await response.json();
         if (data.result !== true) { if (checkbox) checkbox.checked = !checkbox.checked; showAlert('danger', data.message); return; }
         if (!await consumeTaskResponse(data, context)) {
             if (data.navigationCounts) document.querySelectorAll('[data-navigation-count]').forEach(badge => { const count=data.navigationCounts[badge.dataset.navigationCount]; if (Number.isSafeInteger(count)) badge.textContent=String(count); });
-            if (form.dataset.endpoint === 'deleteNote') {
+            if (typeof data.generalOutput === 'string') {
+                await updateStepPanels(data);
+            } else if (form.dataset.endpoint === 'deleteNote') {
                 await reloadNotes();
             } else if (action === 'showAll' && ['setCurrent','archive','unarchive'].includes(form.dataset.endpoint)) {
                 await ListManager.instances['showAll-tasks-container']?.showAll();
@@ -319,6 +441,71 @@ document.addEventListener('submit', async event => {
         document.querySelectorAll('[data-task-busy]').forEach(control => { control.disabled = false; delete control.dataset.taskBusy; });
     }
 });
+
+/** Conserva anteprime e galleria durante reload/azioni sui campi del task Studio. */
+async function updateStudioShowSteps(data) {
+    const images = document.getElementById('studio-task-images');
+    if (!images) return;
+    if (typeof data.stepsOutput === 'string') await replaceRelatedPanel(document.getElementById('studio-task-steps'), data.stepsOutput);
+    // GeneralDataManager avvia smoothReplace senza attenderla: usa lo stato della risposta corrente.
+    const fields = document.createElement('template');
+    fields.innerHTML = data.generalOutput ?? data.output ?? '';
+    const writable = fields.content.querySelector('[data-studio-images-writable]')?.dataset.studioImagesWritable === 'true';
+    images.querySelector('#uploadPreview').hidden = !writable;
+    document.querySelector('#getImages [name=context], input[form=getImages][name=context]').value = writable ? 'edit' : 'show';
+    images.querySelectorAll('.galleryOneAction').forEach(button => { button.hidden = !writable; });
+}
+
+/** Aggiorna la scheda da un'unica risposta senza richiedere nuovamente task e metadati. */
+async function updateStepPanels(data) {
+    await Promise.all([
+        replaceRelatedPanel(document.getElementById('generalData'), data.generalOutput),
+        replaceRelatedPanel(document.getElementById('task-meta-content'), data.metaOutput)
+    ]);
+    await updateStudioShowSteps(data);
+    initShowStepSort();
+}
+
+const showStepSorters = new WeakMap();
+
+/** Collega il trascinamento solo ai passi modificabili della scheda Show. */
+export function initShowStepSort() {
+    document.querySelectorAll('[data-task-step-sort]').forEach(list => {
+        if (showStepSorters.has(list)) return;
+        list.querySelectorAll('[data-step-drag-handle]').forEach(handle => { handle.disabled = list.children.length < 2; });
+        const sorter = new StepSorter(list, {
+            rowSelector: '[data-work-step]',
+            isBlocked: () => taskActionBusy,
+            onCommit: async rows => {
+                if (taskActionBusy) return false;
+                taskActionBusy = true; document.documentElement.dataset.taskActionBusy = 'true'; lockTaskActions();
+                let persisted = false;
+                try {
+                    const body = new FormData(); body.set('uuid', list.dataset.taskUuid); body.set('version', list.dataset.stepOrderVersion);
+                    rows.forEach(row => body.append('order[]', row.dataset.workStep));
+                    const response = await apiFetch(taskEndpoint('reorderSteps'), { method: 'POST', body });
+                    const data = await response.json();
+                    if (data.result !== true) { showAlert('danger', data.message || list.dataset.sortError); return false; }
+                    persisted = true;
+                    list.dataset.stepOrderVersion = data.version;
+                    list.querySelectorAll('input[name=version]').forEach(input => { input.value = data.version; });
+                    rows.forEach((row, index) => { row.querySelector('.task-step-number').textContent = String(index + 1); });
+                    await replaceRelatedPanel(document.getElementById('task-meta-content'), data.metaOutput);
+                    if (data.message) showAlert('success', data.message);
+                    return true;
+                } catch (_) {
+                    // Un errore di rendering dopo la conferma non annulla un ordine gia persistito.
+                    if (!persisted && list.isConnected) showAlert('danger', list.dataset.sortError);
+                    return persisted;
+                } finally {
+                    taskActionBusy = false; delete document.documentElement.dataset.taskActionBusy;
+                    document.querySelectorAll('[data-task-busy]').forEach(control => { control.disabled = false; delete control.dataset.taskBusy; });
+                }
+            }
+        });
+        showStepSorters.set(list, sorter);
+    });
+}
 
 /** Usa lo stesso modale di Applications, limitato alle note del task o del passo. */
 const noteModal = document.getElementById('tasks-note-modal');
@@ -358,7 +545,7 @@ if (noteModal) {
         event.preventDefault();
         if (form.dataset.saving === 'true') return;
         const body = new FormData(form);
-        const context = taskRequestContext(body);
+        const context = taskRequestContext(body, form);
         const controls = [...form.querySelectorAll('input, textarea, button')].map(node => [node, node.disabled]);
         controls.forEach(([node]) => node.disabled = true); form.dataset.saving = 'true';
         const feedback = noteModal.querySelector('[data-note-feedback]');
@@ -379,5 +566,67 @@ if (noteModal) {
     });
 }
 
+
+/** Modale unico dei passi: riutilizzato da Show e dai dettagli aperti della lista Studio. */
+const stepModal = document.getElementById('tasks-step-modal');
+if (stepModal) {
+    const form = stepModal.querySelector('form');
+    const feedback = stepModal.querySelector('[data-step-feedback]');
+    let record = null;
+    let taskUuid = '';
+    let taskTitle = '';
+    const reset = () => {
+        if (form.dataset.saving === 'true') return;
+        form.reset();
+        form.elements.namedItem('uuid').value = taskUuid;
+        form.elements.namedItem('step_uuid').value = record?.uuid || '';
+        form.elements.namedItem('version').value = record?.version || '';
+        form.elements.namedItem('title').value = record?.title || '';
+        stepModal.querySelector('#tasks-step-task').value = taskTitle;
+        stepModal.querySelector('.modal-title').textContent = record ? stepModal.dataset.editTitle : stepModal.dataset.addTitle;
+        showModalMessages(form, feedback, feedback.dataset.defaultFeedback);
+    };
+    stepModal.addEventListener('show.bs.modal', event => {
+        if (taskActionBusy || form.dataset.saving === 'true') { event.preventDefault(); return; }
+        const trigger = event.relatedTarget;
+        record = trigger?.dataset.taskStepRecord ? JSON.parse(trigger.dataset.taskStepRecord) : null;
+        taskUuid = trigger?.dataset.taskUuid || stepModal.dataset.taskUuid;
+        taskTitle = trigger?.dataset.taskTitle || stepModal.dataset.taskTitle;
+        reset();
+    });
+    stepModal.querySelector('[data-modal-reset]').addEventListener('click', reset);
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (form.dataset.saving === 'true' || taskActionBusy) return;
+        const editing = record !== null;
+        const body = new FormData(form);
+        if (!editing) { body.delete('step_uuid'); body.delete('version'); }
+        const context = taskRequestContext(body, form);
+        const controls = [...form.querySelectorAll('input,button')].map(node => [node,node.disabled]);
+        form.dataset.saving = 'true';
+        taskActionBusy = true;
+        controls.forEach(([node]) => { node.disabled = true; });
+        try {
+            const response = await apiFetch(taskEndpoint(editing ? 'editStep' : 'addStep'), { method:'POST', body });
+            const data = await response.json();
+            showModalMessages(form, feedback, data.message, data.result === true ? 'success' : (data.changed === false ? 'neutral' : 'error'), data.errors || {});
+            if (data.result === true) {
+                if (!await consumeTaskResponse(data, context)) await updateStepPanels(data);
+                if (editing) {
+                    record = data.stepRecord;
+                    form.elements.namedItem('version').value = record.version;
+                    form.elements.namedItem('title').value = record.title;
+                } else { form.elements.namedItem('title').value = ''; }
+            }
+        } catch (_) { showModalMessages(form, feedback, stepModal.dataset.saveError, 'error'); }
+        finally {
+            controls.forEach(([node,disabled]) => { if (node.isConnected) node.disabled = disabled; });
+            delete form.dataset.saving;
+            taskActionBusy = false;
+        }
+    });
+}
+
 if (actions[action]) actions[action]();
 initTaskForm();
+initShowStepSort();

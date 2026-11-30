@@ -1,5 +1,5 @@
 <?php $editing = ! empty($task->uuid); ?>
-<div class="card-body pb-0">
+<div class="card-body task-general-fields">
     <div class="row">
         <div class="col-12 col-lg-6">
             <?= view(\Modules\Backend\Tasks\Config\Views::TITLE_FIELD_PARTIAL, ['task' => $task ?? null, 'fieldPrefix' => ''], ['saveData' => false]); ?>
@@ -51,27 +51,12 @@
         <div class="col-12">
             <?= view(\Modules\Backend\Tasks\Config\Views::DESCRIPTION_FIELD_PARTIAL, ['task' => $task ?? null, 'fieldPrefix' => ''], ['saveData' => false]); ?>
         </div>
-        <div class="col-12">
-            <fieldset class="mb-2 task-editor-field" data-task-steps data-optional-steps="true" data-standalone="true" data-field-prefix="tasks-main" data-step-label="<?= esc(lang('backend/tasks.labels.step'), 'attr'); ?>">
-                <legend class="form-label fs-6 float-none"><i class="fa-solid fa-list-check fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.steps', [], false); ?></legend>
-                <div data-task-step-list>
-                    <?php foreach ($task->steps ?? [] as $stepIndex => $taskStep): ?>
-                        <?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_STEP_PARTIAL, ['fieldPrefix' => 'tasks-main', 'stepNotesMode' => empty($taskStep->uuid) ? 'draft' : 'persisted', 'stepIndex' => $stepIndex, 'stepTitle' => $taskStep->title, 'stepUuid' => $taskStep->uuid ?? '', 'task' => $task ?? null, 'stepNotes' => $stepNotes ?? [], 'currentAdmin' => $currentAdmin], ['saveData' => false]); ?>
-                    <?php endforeach; ?>
-                </div>
-                <?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_ACTIONS_PARTIAL, ['currentAdmin' => $currentAdmin, 'task' => $task ?? null, 'persistedNoteAction' => false, 'showAddStepAction'=>true, 'showAddNoteAction'=>false], ['saveData' => false]); ?>
-                <template data-task-step-template><?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_STEP_PARTIAL, ['fieldPrefix' => 'tasks-main', 'stepNotesMode' => 'draft', 'stepIndex' => '__new__', 'stepTitle' => '', 'stepUuid' => '', 'task' => $task ?? null, 'currentAdmin' => $currentAdmin], ['saveData' => false]); ?></template>
-                <div class="error_steps app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div>
-            </fieldset>
-        </div>
-        <div class="col-12">
-            <?= view(\Modules\Backend\Tasks\Config\Views::NOTES_EDITOR_FIELD_PARTIAL, ['task'=>$task ?? null, 'currentAdmin'=>$currentAdmin, 'persistedNotes'=>$editing, 'taskNotes'=>$taskNotes ?? []], ['saveData'=>false]); ?>
-        </div>
         <?php if ( ! $editing): ?>
             <div class="col-12"><div class="error_payload app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div></div>
         <?php endif; ?>
     </div>
 </div>
-<?php if ($editing): ?>
-<?= view(\Modules\Backend\Tasks\Config\Views::MODAL_NOTES_PARTIAL, ['currentAdmin' => $currentAdmin, 'includeTaskNotes' => false], ['saveData' => false]); ?>
+<?php if ($studioTaskContext ?? false): ?>
+<?= view(\Modules\Backend\Studio\Config\Views::TASK_IMAGES_PARTIAL, ['task'=>$task ?? null,'editing'=>$editing,'taskImages'=>$taskImages ?? []], ['saveData'=>false]); ?>
 <?php endif; ?>
+<?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_SECTIONS_PARTIAL, ['task'=>$task ?? null, 'currentAdmin'=>$currentAdmin, 'editing'=>$editing, 'stepNotes'=>$stepNotes ?? [], 'taskNotes'=>$taskNotes ?? []], ['saveData'=>false]); ?>

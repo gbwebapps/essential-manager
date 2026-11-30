@@ -36,10 +36,10 @@ class TasksClass
     {
         $record = (object) ($data + ['uuid'=>'preview', 'deleted_at'=>null]);
         if ($kind === 'task'):
-            $record->notes = array_map(static fn(array $note): object => (object) $note, $data['notes']);
+            $record->notes = array_map(static fn(array $note): object => (object) $note, array_values(array_filter($data['notes'], static fn(array $note): bool => ! isset($note['deleted']))));
             $record->steps = array_map(static function(array $step) use ($data): object {
-                $step['completed'] = $data['status'] === 'completed';
-                $step['notes'] = array_map(static fn(array $note): object => (object) $note, $step['notes']);
+                $step['completed'] = $step['completed'] ?? ($data['status'] === 'completed');
+                $step['notes'] = array_map(static fn(array $note): object => (object) $note, array_values(array_filter($step['notes'], static fn(array $note): bool => ! isset($note['deleted']))));
                 return (object) $step;
             }, $data['steps']);
         endif;

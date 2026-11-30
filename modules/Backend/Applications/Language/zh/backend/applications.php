@@ -85,6 +85,7 @@ return [
         'showSystemDetails' => '显示元数据',
     ],
     'messages' => [
+        'relatedChanged' => '关联数据已更改。请重新加载数据后重试。',
         'noDataChanged' => '未进行任何更改。',
         'validationErrors' => '验证错误。',
         'invalidData' => 'The submitted data is invalid.',

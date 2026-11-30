@@ -1,6 +1,8 @@
 <?php declare(strict_types = 1);
 
 return [
+    'archived' => 'Archived',
+
     'reference' => 'Reference',
     'noReference' => 'No reference',
     'retainedReference' => 'Existing reference',

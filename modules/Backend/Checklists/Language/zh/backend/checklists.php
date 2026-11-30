@@ -31,7 +31,7 @@ return [
         'name' => '清单名称',
         'description' => '描述',
         'steps' => '步骤',
-        'template' => '检查清单模板',
+        'template' => '检查清单',
         'choose' => '选择检查清单',
         'createdAt' => '添加时间',
         'updatedAt' => '更新时间',

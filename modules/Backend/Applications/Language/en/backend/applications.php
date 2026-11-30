@@ -86,6 +86,7 @@ return [
         'showSystemDetails' => 'Show metadata',
     ],
     'messages' => [
+        'relatedChanged' => 'Related data has changed. Reload the data and try again.',
         'noDataChanged' => 'No changes were made.',
         'validationErrors' => 'Validation errors.',
         'invalidData' => 'The submitted data is invalid.',

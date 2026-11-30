@@ -85,6 +85,7 @@ return [
         'showSystemDetails' => 'Afficher les métadonnées',
     ],
     'messages' => [
+        'relatedChanged' => 'Les données liées ont changé. Rechargez les données et réessayez.',
         'noDataChanged' => 'Aucune modification n\'a été effectuée.',
         'validationErrors' => 'Erreurs de validation.',
         'invalidData' => 'The submitted data is invalid.',

@@ -87,6 +87,7 @@ return [
         'noDataChanged' => '未进行任何更改。',
         'validationErrors' => '验证错误。',
         'invalidData' => 'The submitted data is invalid.',
+        'relatedChanged' => '关联数据已更改。请重新加载数据后重试。',
         'invalidDateRange' => 'The end date precedes the start date.',
         'invalidParent' => 'The source project is unavailable or creates a circular relationship.',
         'cannotModifyDeleted' => 'Restore the project before editing it.',

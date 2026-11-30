@@ -1,6 +1,7 @@
-<div id="imagesData">
+<?php $imageSuffix = ($imageInstance ?? '') === '' ? '' : '-' . $imageInstance; ?>
+<div id="imagesData<?= esc($imageSuffix, 'attr'); ?>">
     <div class="card-body">
-        <div class="row" id="galleryOne-container-<?= esc($uuid); ?>">
+        <div class="row" id="galleryOne-container-<?= esc($uuid . $imageSuffix, 'attr'); ?>">
             <?php if ( ! empty($images) && is_array($images)): ?>
                 <?php foreach ($images as $img): ?>
                     <div class="col-6 col-lg-3 mb-3 text-center">

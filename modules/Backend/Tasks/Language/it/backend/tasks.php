@@ -105,8 +105,10 @@ return [
         'searchTitle' => 'Titolo',
     ],
     'actions' => [
+        'dragStep' => 'Riordina passo: trascina oppure premi Spazio e usa le frecce',
         'readNote' => 'Clicca per leggere',
         'addStep' => 'Aggiungi passo',
+        'editStep' => 'Modifica passo',
         'removeStep' => 'Rimuovi passo',
         'complete' => 'Completa task',
         'reopen' => 'Riapri task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Aggiungi nota',
         'close' => 'Chiudi',
         'save' => 'Salva',
-        'moveUp' => 'Sposta su',
-        'moveDown' => 'Sposta giù',
         'show' => 'Dettaglio',
         'edit' => 'Modifica',
         'softDelete' => 'Elimina',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => 'Mostra metadati',
     ],
     'messages' => [
+        'confirmDeleteStep' => 'Eliminare definitivamente il passo e le sue note?',
+        'stepsChanged' => 'L’ordine dei passi è cambiato. Ricarica il pannello e riprova.',
+        'stepOrderSaved' => 'Ordine dei passi aggiornato.',
+
         'noteSaveNotice' => 'La nota viene salvata nel task o nel passo indicato.',
         'confirmDeleteNote' => 'Eliminare definitivamente questa nota?',
         'noteDeleted' => 'Nota eliminata definitivamente.',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => 'Sono consentiti al massimo 100 passi.',
         'invalidStep' => 'Ogni passo richiede un testo valido di massimo 255 caratteri.',
         'foreignStep' => 'Un passo indicato non appartiene al task.',
-        'stepInUse' => 'Il passo è collegato a operazioni: rimuovi prima questi collegamenti.',
         'projectUnavailable' => 'Il progetto o l’applicazione non è disponibile.',
         'notFound' => 'Il task non appartiene al progetto o all’applicazione oppure è stato eliminato.',
         'saveSuccess' => 'Task e passi salvati.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'Il contesto del task non può essere cambiato dopo la creazione.',
         'contextInactive' => 'Il task o il suo contesto è nel cestino. Ripristinalo prima di lavorarci.',
         'notTrashed' => 'L’elemento non è nel cestino.',
-        'hasReferences' => 'Rimuovi prima le operazioni collegate al task o ai suoi passi.',
         'softDeleteSuccess' => 'Task spostato nel cestino.',
         'restoreDeleteSuccess' => 'Task ripristinato.',
         'hardDeleteSuccess' => 'Task eliminato definitivamente.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => 'Ricaricare i passi e scartare le modifiche non salvate ai passi e alle loro note in bozza?',
+        'emptyStepsDraft' => 'Nessun passo creato al momento.',
+        'emptyNotesDraft' => 'Nessuna nota creata al momento.',
+        'emptyLinkedSteps' => 'Non ci sono passi.',
+        'stepSaveNotice' => 'Il passo verrà aggiunto al task al salvataggio.',
         'notes' => 'Note',
         'noNotes' => 'Nessuna nota collegata al task.',
         'reloadError' => 'Impossibile ricaricare il pannello. Riprova.',

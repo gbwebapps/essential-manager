@@ -87,6 +87,7 @@ return [
         'noDataChanged' => 'Non sono state effettuate modifiche.',
         'validationErrors' => 'Errori di validazione.',
         'invalidData' => 'I dati inviati non sono validi.',
+        'relatedChanged' => 'I dati collegati sono cambiati. Ricarica i dati e riprova.',
         'invalidDateRange' => 'La data finale precede quella iniziale.',
         'invalidParent' => 'Il progetto di origine non è disponibile o crea una derivazione circolare.',
         'cannotModifyDeleted' => 'Ripristina il progetto prima di modificarlo.',

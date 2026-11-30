@@ -31,7 +31,7 @@ return [
         'name' => 'Checklist name',
         'description' => 'Description',
         'steps' => 'Steps',
-        'template' => 'Checklist template',
+        'template' => 'Checklist',
         'choose' => 'Select a checklist',
         'createdAt' => 'Added on',
         'updatedAt' => 'Updated on',

@@ -105,8 +105,10 @@ return [
         'searchTitle' => 'Titel',
     ],
     'actions' => [
+        'dragStep' => 'Schritt sortieren: ziehen oder Leertaste und Pfeiltasten verwenden',
         'readNote' => 'Zum Lesen klicken',
         'addStep' => 'Schritt hinzufügen',
+        'editStep' => 'Schritt bearbeiten',
         'removeStep' => 'Schritt entfernen',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Add note',
         'close' => 'Close',
         'save' => 'Save',
-        'moveUp' => 'Move up',
-        'moveDown' => 'Move down',
         'show' => 'Details',
         'edit' => 'Bearbeiten',
         'softDelete' => 'Löschen',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => 'Metadaten anzeigen',
     ],
     'messages' => [
+        'confirmDeleteStep' => 'Diesen Schritt und seine Notizen endgültig löschen?',
+        'stepsChanged' => 'Die Schrittreihenfolge wurde geändert. Laden Sie den Bereich neu.',
+        'stepOrderSaved' => 'Schrittreihenfolge aktualisiert.',
+
         'noteSaveNotice' => 'Die Notiz wird in der gewählten Aufgabe oder im Schritt gespeichert.',
         'confirmDeleteNote' => 'Diese Notiz endgültig löschen?',
         'noteDeleted' => 'Notiz endgültig gelöscht.',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => 'Es sind höchstens 100 Schritte erlaubt.',
         'invalidStep' => 'Each step requires valid text up to 255 characters.',
         'foreignStep' => 'A supplied step does not belong to this task.',
-        'stepInUse' => 'Dieser Schritt hat verknüpfte Vorgänge. Entfernen Sie zuerst diese Verknüpfungen.',
         'projectUnavailable' => 'The project is unavailable.',
         'notFound' => 'The task does not belong to this project or application or has been deleted.',
         'saveSuccess' => 'Task and steps saved.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'The task context cannot be changed after creation.',
         'contextInactive' => 'The task or its context is deleted. Restore it before working.',
         'notTrashed' => 'The item is not deleted.',
-        'hasReferences' => 'Entfernen Sie zuerst die mit der Aufgabe oder ihren Schritten verknüpften Vorgänge.',
         'softDeleteSuccess' => 'Task moved to trash.',
         'restoreDeleteSuccess' => 'Task restored.',
         'hardDeleteSuccess' => 'Task permanently deleted.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => 'Schritte neu laden und ungespeicherte Änderungen an Schritten und ihren Notizentwürfen verwerfen?',
+        'emptyStepsDraft' => 'Noch keine Schritte erstellt.',
+        'emptyNotesDraft' => 'Noch keine Notizen erstellt.',
+        'emptyLinkedSteps' => 'Keine Schritte vorhanden.',
+        'stepSaveNotice' => 'Der Schritt wird beim Speichern zur Aufgabe hinzugefügt.',
         'notes' => 'Notes',
         'noNotes' => 'No notes linked to this task or its steps.',
         'reloadError' => 'Das Panel konnte nicht neu geladen werden. Versuchen Sie es erneut.',

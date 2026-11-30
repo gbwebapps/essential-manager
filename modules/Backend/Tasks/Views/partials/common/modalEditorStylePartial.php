@@ -11,8 +11,18 @@
     .task-modal-note > .task-note-header:hover { background: color-mix(in srgb, var(--app-surface-inverse) 10%, var(--app-surface-muted)); }
     .task-modal-note-actions { padding-inline-end: .5rem; display: flex; gap: .35rem; align-items: center; justify-content: flex-end; flex-wrap: wrap; flex-shrink: 0; max-inline-size: 100%; white-space: nowrap; }
     .task-modal-note .btn-link { color: var(--app-text); text-decoration: none; box-shadow: none !important; }
-    .task-modal-note [data-work-field-error] { overflow-y: auto; }
+    .task-modal-note [data-work-field-error] {
+        box-sizing: border-box;
+        block-size: calc(1.55em + .25rem);
+        padding-block-start: .25rem;
+        line-height: 1.55;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+    }
     @media (max-width: 575.98px) {
+        .task-modal-note [data-work-field-error] { block-size: calc(3.1em + .25rem); }
         .task-modal-note > .task-note-header { flex-wrap: wrap; }
         .task-modal-note-title { flex-basis: 100%; }
         .task-modal-note-actions { margin-inline-start: auto; }

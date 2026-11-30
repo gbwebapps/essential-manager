@@ -1,4 +1,5 @@
 <style>
+    [data-task-notes-panel] [data-related-items] > p { padding: var(--bs-card-spacer-y) var(--bs-card-spacer-x) !important; margin: 0 !important; }
     .task-related-panel .card-header { gap: .5rem; flex-wrap: wrap; border-top: 1px solid var(--app-border) !important; }
     .task-related-item + .task-related-item { border-top: 1px solid color-mix(in srgb, var(--app-border) 30%, transparent); }
     .task-related-toggle { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .6rem .8rem; border: 0; text-align: left; color: inherit; background: transparent; }

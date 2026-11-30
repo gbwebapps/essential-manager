@@ -16,14 +16,6 @@
             </ul>
         </div>
         <?php endif; ?>
-        <?php if (trim($application->description ?? '') !== ''): ?>
-        <div class="col-12 mb-3">
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item"><i class="fa-solid fa-circle-arrow-down"></i><?= ui_text('backend/applications.labels.description', [], false); ?></li>
-                <li class="list-group-item fw-bold text-break" style="white-space: pre-wrap;"><?= esc($application->description ?? ''); ?></li>
-            </ul>
-        </div>
-        <?php endif; ?>
         <?php if (trim((string) ($application->local_path ?? '')) !== ''): ?>
         <div class="col-12 col-lg-6 mb-3">
             <ul class="list-group list-group-flush">
@@ -67,6 +59,14 @@
             <ul class="list-group list-group-flush">
                 <li class="list-group-item"><i class="fa-solid fa-circle-arrow-down"></i><?= ui_text('backend/applications.labels.executeName', [], false); ?></li>
                 <li class="list-group-item fw-bold text-break" style="white-space: pre-wrap;"><?= esc($application->execute_name ?? ''); ?></li>
+            </ul>
+        </div>
+        <?php endif; ?>
+        <?php if (trim($application->description ?? '') !== ''): ?>
+        <div class="col-12 mb-3">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><i class="fa-solid fa-circle-arrow-down"></i><?= ui_text('backend/applications.labels.description', [], false); ?></li>
+                <li class="list-group-item fw-bold text-break" style="white-space: pre-wrap;"><?= esc($application->description ?? ''); ?></li>
             </ul>
         </div>
         <?php endif; ?>

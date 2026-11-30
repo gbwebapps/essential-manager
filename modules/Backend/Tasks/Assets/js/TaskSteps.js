@@ -1,3 +1,4 @@
+import { StepSorter } from './StepSorter.js';
 import { initChecklistPicker } from './ChecklistPicker.js';
 
 function focusStep(input) {
@@ -21,10 +22,7 @@ function updateStepRows(editor) {
         const errorBox=row.querySelector('[data-work-field-error]');
         errorBox.dataset.workFieldError = `steps.${index}.title`;
         if(editor.dataset.standalone==='true'){const otherClasses=[...errorBox.classList].filter(name=>!name.startsWith('error_step_'));errorBox.className=`error_step_${index}_title ${otherClasses.join(' ')}`;}
-        const up = row.querySelector('[data-task-step-up]');
-        if (up) up.disabled=editor.dataset.busy==='true'||index===0;
-        const down = row.querySelector('[data-task-step-down]');
-        if (down) down.disabled=editor.dataset.busy==='true'||index===rows.length-1;
+        row.querySelector('[data-step-drag-handle]').disabled = editor.dataset.busy === 'true' || rows.length < 2;
         const label = row.querySelector('[data-step-label]');
         label.htmlFor = id;
         label.textContent = `${editor.dataset.stepLabel} ${index + 1}`;
@@ -45,6 +43,7 @@ function createStepRow(editor, step = {}) {
 
 export function fillTaskSteps(editor, steps) {
     if ( ! editor) return;
+    editorSorters.get(editor)?.finish(false);
     editor.dataset.checklistRevision = String(Number(editor.dataset.checklistRevision || 0) + 1);
     editor.dataset.nextStepKey = '0';
     delete editor.dataset.busy;
@@ -54,33 +53,40 @@ export function fillTaskSteps(editor, steps) {
 }
 
 /**
- * Anima una modifica dell'elenco includendo lo spazio tra i passi.
- * Riceve l'elenco, la modifica da applicare e l'eventuale passo da rimuovere.
- * Restituisce una Promise risolta quando elenco e passi hanno finito il movimento.
+ * Anima una modifica locale includendo lo spazio tra le righe.
+ * @param {HTMLElement} list Contenitore del quale animare altezza e righe.
+ * @param {Function} change Mutazione sincrona da applicare.
+ * @param {HTMLElement|null} removingRow Riga da sfumare prima della rimozione.
+ * @param {object} options Selettore delle righe annidate e segnale opzionale di annullamento.
+ * @returns {Promise<void>} Si risolve dopo la transizione o il suo annullamento.
  */
-async function animateStepChange(list, change, removingRow = null) {
+export async function animateTaskListChange(list, change, removingRow = null, { rowSelector = null, signal = null } = {}) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         change();
         return;
     }
 
-    const before = new Map([...list.children].map(row => [row, row.getBoundingClientRect().top]));
+    const rows = () => rowSelector ? [...list.querySelectorAll(rowSelector)] : [...list.children];
+    const before = new Map(rows().map(row => [row, row.getBoundingClientRect().top]));
     const previousHeight = list.getBoundingClientRect().height;
     const previousStyle = { height: list.style.height, overflow: list.style.overflow };
     const animations = [];
+    const cancel = () => animations.forEach(animation => animation.cancel());
+    signal?.addEventListener('abort', cancel, { once: true });
     try {
         if (removingRow) {
             const fade = removingRow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'ease-out', fill: 'forwards' });
             animations.push(fade);
             await fade.finished;
         }
+        if (signal?.aborted) return;
         change();
         const nextHeight = list.getBoundingClientRect().height;
         list.style.height = `${previousHeight}px`;
         list.style.overflow = 'hidden';
         const timing = { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' };
         animations.push(list.animate([{ height: `${previousHeight}px` }, { height: `${nextHeight}px` }], timing));
-        for (const row of list.children) {
+        for (const row of rows()) {
             if (before.has(row)) {
                 const offset = before.get(row) - row.getBoundingClientRect().top;
                 if (offset !== 0) animations.push(row.animate([{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }], timing));
@@ -89,34 +95,59 @@ async function animateStepChange(list, change, removingRow = null) {
             }
         }
         await Promise.all(animations.map(animation => animation.finished));
+    } catch (error) {
+        if (!signal?.aborted) throw error;
     } finally {
+        signal?.removeEventListener('abort', cancel);
         animations.forEach(animation => animation.cancel());
         list.style.height = previousStyle.height;
         list.style.overflow = previousStyle.overflow;
     }
 }
 
+/** Reindicizza i passi riletti dal server senza duplicare listener o ricreare l'editor. */
+export function refreshTaskSteps(editor) {
+    [...editor.querySelectorAll('[data-task-step-list] > [data-task-step-row]')].forEach((row, index) => { row.dataset.stepKey = String(index); });
+    editor.dataset.nextStepKey = String(editor.querySelectorAll('[data-task-step-list] > [data-task-step-row]').length);
+    updateStepRows(editor);
+    initStepSort(editor);
+}
+
+const editorSorters = new WeakMap();
+
+/** Collega il riordino locale; sostituisce solo l'istanza del pannello effettivamente ricaricato. */
+function initStepSort(editor) {
+    const list = editor.querySelector('[data-task-step-list]');
+    if (editorSorters.get(editor)?.list === list) return;
+    destroyTaskStepSort(editor);
+    editorSorters.set(editor, new StepSorter(list, {
+        rowSelector: '[data-task-step-row]',
+        isBlocked: () => editor.dataset.busy === 'true' || (editor.closest('form')?.dataset.saving === 'true' || editor.closest('form')?.dataset.notesAnimating === 'true'),
+        onCommit: () => {
+            updateStepRows(editor);
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+        }
+    }));
+}
+
+/** Annulla un trascinamento pendente quando il form viene sostituito o il modale viene chiuso. */
+export function destroyTaskStepSort(editor) {
+    editorSorters.get(editor)?.destroy();
+    editorSorters.delete(editor);
+}
+
 export function initTaskSteps(form) {
     const editor = form.querySelector('[data-task-steps]');
-    if ( ! editor || editor.dataset.bound === 'true') return;
+    if (!editor) return;
+    if (editor.dataset.bound === 'true') { initStepSort(editor); return; }
     editor.dataset.bound = 'true';
     initChecklistPicker(editor, steps => appendTaskSteps(editor, steps));
-    [...editor.querySelectorAll('[data-task-step-list] > [data-task-step-row]')].forEach((row,index)=>row.dataset.stepKey=String(index));
-    editor.dataset.nextStepKey=String(editor.querySelectorAll('[data-task-step-list] > [data-task-step-row]').length);
-    updateStepRows(editor);
+    refreshTaskSteps(editor);
     editor.addEventListener('click', async event => {
         const add = event.target.closest('[data-task-step-add]');
         const remove = event.target.closest('[data-task-step-remove]');
-        const move=event.target.closest('[data-task-step-up],[data-task-step-down]');
-        if(move&&editor.dataset.busy!=='true'){
-            const row=move.closest('[data-task-step-row]');const peer=move.hasAttribute('data-task-step-up')?row.previousElementSibling:row.nextElementSibling;
-            if(!peer)return;const before=[...row.parentElement.children].map(node=>[node,node.getBoundingClientRect().top]);
-            if(move.hasAttribute('data-task-step-up'))row.parentElement.insertBefore(row,peer);else row.parentElement.insertBefore(peer,row);
-            updateStepRows(editor);
-            if(!matchMedia('(prefers-reduced-motion: reduce)').matches)before.forEach(([node,top])=>node.animate([{transform:`translateY(${top-node.getBoundingClientRect().top}px)`},{transform:'translateY(0)'}],{duration:180,easing:'ease-in-out'}));
-            return;
-        }
-        if (( ! add && ! remove) || editor.dataset.busy === 'true') return;
+        if (( ! add && ! remove) || editor.dataset.busy === 'true' || form.dataset.notesAnimating === 'true') return;
         const list = editor.querySelector('[data-task-step-list]');
         if (remove && list.children.length <= 1 && editor.dataset.optionalSteps !== 'true') return;
         editor.dataset.busy = 'true';
@@ -124,7 +155,7 @@ export function initTaskSteps(form) {
         try {
             if (add) {
                 const row = createStepRow(editor);
-                await animateStepChange(list, () => {
+                await animateTaskListChange(list, () => {
                     list.append(row);
                     updateStepRows(editor);
                 });
@@ -132,7 +163,7 @@ export function initTaskSteps(form) {
             } else {
                 const row = remove.closest('[data-task-step-row]');
                 const next = row.nextElementSibling || row.previousElementSibling;
-                await animateStepChange(list, () => {
+                await animateTaskListChange(list, () => {
                     row.remove();
                     updateStepRows(editor);
                 }, row);
@@ -153,14 +184,14 @@ export function initTaskSteps(form) {
  * @returns {Promise<boolean>} False se il limite o una transizione impediscono l'applicazione.
  */
 async function appendTaskSteps(editor, steps) {
-    if (editor.dataset.busy === 'true' || !Array.isArray(steps) || !steps.length) return false;
+    if (editor.closest('form')?.dataset.notesAnimating === 'true' || editor.dataset.busy === 'true' || !Array.isArray(steps) || !steps.length) return false;
     const list = editor.querySelector('[data-task-step-list]');
     const first = list.children.length === 1 ? list.firstElementChild : null;
     const placeholder = first && !first.querySelector('[data-step-title]').value.trim() && !first.querySelector('[data-step-uuid]').value && !first.querySelector('[data-modal-note-row]');
     if (list.children.length - (placeholder ? 1 : 0) + steps.length > 100) return false;
     editor.dataset.busy = 'true'; updateStepRows(editor);
     try {
-        await animateStepChange(list, () => {
+        await animateTaskListChange(list, () => {
             if (placeholder) first.remove();
             steps.forEach(step => list.append(createStepRow(editor, { title: step.title })));
             updateStepRows(editor);

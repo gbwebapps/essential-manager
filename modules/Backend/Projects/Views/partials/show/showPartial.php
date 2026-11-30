@@ -18,6 +18,9 @@
             </div>
             <!-- End General Data -->
 
+            <?= $this->include(\Modules\Backend\Projects\Config\Views::APPLICATIONS_PARTIAL); ?>
+            <?= $this->include(\Modules\Backend\Projects\Config\Views::RELATED_PANELS_PARTIAL); ?>
+
             <!-- Meta Data -->
             <div class="card-header rounded-0 d-flex justify-content-between align-items-center" style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);">
                 <h2 class="card-title text-start mb-0"><?= ui_text('backend/projects.panels.metaData', [], false); ?></h2>
@@ -32,9 +35,6 @@
                 <?= $this->include(\Modules\Backend\Projects\Config\Views::META_DATA_PARTIAL, $this->data); ?>
             </div>
             <!-- End Meta Data -->
-
-            <?= $this->include(\Modules\Backend\Projects\Config\Views::APPLICATIONS_PARTIAL); ?>
-            <?= $this->include(\Modules\Backend\Projects\Config\Views::RELATED_PANELS_PARTIAL); ?>
 
         </div>
     </div>

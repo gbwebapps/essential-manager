@@ -18,7 +18,6 @@
             "Modules\\Backend\\Template\\": "modules/Backend/Template/",
             "Modules\\Backend\\Checklists\\": "modules/Backend/Checklists/",
             "Modules\\Backend\\Notes\\": "modules/Backend/Notes/",
-            "Modules\\Backend\\Operations\\": "modules/Backend/Operations/",
             "Modules\\": "modules/"
         },
         "exclude-from-classmap": [

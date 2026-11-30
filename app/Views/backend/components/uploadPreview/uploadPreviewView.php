@@ -16,7 +16,7 @@
 </style>
 
 <!-- Definizione della variabile per capire se la vista è standalone o dentro un form -->
-<?php $saveImages = $saveImages ?? false; ?>
+<?php $saveImages = $saveImages ?? false; $imageSuffix = ($imageInstance ?? '') === '' ? '' : '-' . $imageInstance; ?>
 
 <div class="card-header <?= ( ! $saveImages) ? 'rounded-0' : ''; ?>" <?= ( ! $saveImages) ? 'style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);"' : ''; ?>>
 
@@ -28,15 +28,15 @@
         </div>
         <div class="col-6 d-flex justify-content-end align-items-center">
             <div>
-                <input type="file" name="images[]" id="inputImages" style="display: none;" multiple>
-                <button type="button" class="btn btn-sm app-btn-secondary" id="buttonImages">
+                <input type="file" name="images[]" id="inputImages<?= esc($imageSuffix, 'attr'); ?>" style="display: none;" multiple>
+                <button type="button" class="btn btn-sm app-btn-secondary" id="buttonImages<?= esc($imageSuffix, 'attr'); ?>">
                     <i class="fa-solid fa-arrow-pointer me-1"></i><?= ui_text('backend/components/uploadPreview.buttons.uploadImages', [], false); ?>
                 </button>
             </div>
 
             <?php if ($saveImages): ?>
                 <div class="ms-1">
-                    <form id="saveImages" data-unsaved-check>
+                    <form id="saveImages<?= esc($imageSuffix, 'attr'); ?>" data-unsaved-check>
                         <input type="hidden" name="uuid" value="<?= esc($uuid); ?>">
                         <input type="hidden" name="entity" value="<?= esc($entity); ?>">
                         <input type="hidden" name="context" value="<?= esc($context); ?>">
@@ -56,14 +56,14 @@
         <div class="col-lg-12">
             
             <!-- 1. Area Drop Zone indipendente dal ciclo di vita delle anteprime -->
-            <div id="drop-zone-area" class="drop-zone-custom d-flex align-items-center justify-content-center p-3 mb-3 app-text-muted w-100">
+            <div id="drop-zone-area<?= esc($imageSuffix, 'attr'); ?>" class="drop-zone-custom d-flex align-items-center justify-content-center p-3 mb-3 app-text-muted w-100">
                 <span class="fw-bold">
                     <i class="fa-solid fa-cloud-arrow-up me-2"></i> <?= ui_text('backend/components/uploadPreview.labels.dragAndDrop', [], false); ?>
                 </span>
             </div>
 
             <!-- 2. Contenitore esclusivo per l'iniezione JS delle miniature -->
-            <div <?= ui_binding('backend/components/uploadPreview.messages.notImagesSelected', 'data-required-text', [], false); ?> id="previewImages" class="row justify-content-center align-items-center" data-required-text="<?= lang('backend/components/uploadPreview.messages.notImagesSelected'); ?>"></div>
+            <div <?= ui_binding('backend/components/uploadPreview.messages.notImagesSelected', 'data-required-text', [], false); ?> id="previewImages<?= esc($imageSuffix, 'attr'); ?>" class="row justify-content-center align-items-center" data-required-text="<?= lang('backend/components/uploadPreview.messages.notImagesSelected'); ?>"></div>
             
         </div>
     </div>

@@ -130,6 +130,12 @@ class ProjectsModel extends BackendModel
         return ['uuid' => ['rules' => ['required', 'string', 'regex_match[/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i]']]];
     }
 
+    /** @param array $posts Campi non attendibili. @return array Validazione del form Edit senza scritture. */
+    public function validateEditPayload(array $posts): array
+    {
+        return $this->validatePayload($posts, true);
+    }
+
     /**
      * Valida il progetto e ogni elemento annidato della bozza prima di iniziare le scritture.
      * @param array $posts Payload completo non attendibile.
@@ -277,7 +283,7 @@ class ProjectsModel extends BackendModel
                 $this->execute('update projects set deleted_at = null, restored_at = ?, updated_at = ? where uuid = ?', [$now, $now, $row->uuid]);
             else:
                 if ($row->deleted_at === null): throw new \DomainException(lang('backend/projects.messages.notTrashed')); endif;
-                $references = $this->db->query('select (select count(*) from projects where parent_project_uuid = ?) + (select count(*) from applications where project_uuid = ?) + (select count(*) from tasks where project_uuid = ?) + (select count(*) from operation_runs where project_uuid = ?) as total', array_fill(0, 4, $row->uuid))->getRow();
+                $references = $this->db->query('select (select count(*) from projects where parent_project_uuid = ?) + (select count(*) from applications where project_uuid = ?) + (select count(*) from tasks where project_uuid = ?) as total', array_fill(0, 3, $row->uuid))->getRow();
                 if ((int) $references->total > 0): throw new \DomainException(lang('backend/projects.messages.hasReferences')); endif;
                 $this->execute('delete from notes where project_uuid = ?', [$row->uuid]);
                 $this->execute('delete from projects where uuid = ?', [$row->uuid]);

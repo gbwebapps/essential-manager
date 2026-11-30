@@ -27,6 +27,10 @@ class Views extends BaseConfig
     public const BODY_STYLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\bodyStylePartial';
     public const DRAFT_ACTIONS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\draftActionsPartial';
     public const FORM_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\taskFormPartial';
+    public const STEP_DRAG_HANDLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\stepDragHandlePartial';
+    public const EDITOR_SECTIONS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\editorSectionsPartial';
+    public const STEPS_EDITOR_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\stepsEditorPartial';
+    public const STEP_MODAL_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\stepModalPartial';
     public const EDITOR_STEP_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\editorStepPartial';
     public const SECTION_STYLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\sectionStylePartial';
     public const STEPS_STYLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\stepsStylePartial';

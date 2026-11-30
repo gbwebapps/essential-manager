@@ -31,7 +31,7 @@ return [
         'name' => 'Nombre de la lista',
         'description' => 'Descripción',
         'steps' => 'Pasos',
-        'template' => 'Plantilla de lista',
+        'template' => 'Lista de comprobación',
         'choose' => 'Selecciona una lista',
         'createdAt' => 'Añadida el',
         'updatedAt' => 'Actualizada el',

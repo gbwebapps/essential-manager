@@ -105,8 +105,10 @@ return [
         'searchTitle' => 'Titre',
     ],
     'actions' => [
+        'dragStep' => 'Réorganiser le pas : glisser ou appuyer sur Espace et utiliser les flèches',
         'readNote' => 'Cliquer pour lire',
         'addStep' => 'Ajouter une étape',
+        'editStep' => 'Modifier le pas',
         'removeStep' => 'Supprimer une étape',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Add note',
         'close' => 'Close',
         'save' => 'Save',
-        'moveUp' => 'Move up',
-        'moveDown' => 'Move down',
         'show' => 'Détail',
         'edit' => 'Modifier',
         'softDelete' => 'Supprimer',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => 'Afficher les métadonnées',
     ],
     'messages' => [
+        'confirmDeleteStep' => 'Supprimer définitivement ce pas et ses notes ?',
+        'stepsChanged' => 'L’ordre des pas a changé. Rechargez le panneau et réessayez.',
+        'stepOrderSaved' => 'Ordre des pas mis à jour.',
+
         'noteSaveNotice' => 'La note est enregistrée dans la tâche ou l’étape indiquée.',
         'confirmDeleteNote' => 'Supprimer définitivement cette note ?',
         'noteDeleted' => 'Note supprimée définitivement.',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => 'Un maximum de 100 étapes est autorisé.',
         'invalidStep' => 'Each step requires valid text up to 255 characters.',
         'foreignStep' => 'A supplied step does not belong to this task.',
-        'stepInUse' => 'Cette étape est liée à des opérations : supprimez ces liens au préalable.',
         'projectUnavailable' => 'The project is unavailable.',
         'notFound' => 'The task does not belong to this project or application or has been deleted.',
         'saveSuccess' => 'Task and steps saved.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'The task context cannot be changed after creation.',
         'contextInactive' => 'The task or its context is deleted. Restore it before working.',
         'notTrashed' => 'The item is not deleted.',
-        'hasReferences' => 'Supprimez les opérations liées à la tâche ou à ses étapes au préalable.',
         'softDeleteSuccess' => 'Task moved to trash.',
         'restoreDeleteSuccess' => 'Task restored.',
         'hardDeleteSuccess' => 'Task permanently deleted.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => 'Recharger les étapes et abandonner leurs modifications et notes non enregistrées ?',
+        'emptyStepsDraft' => 'Aucune étape créée pour le moment.',
+        'emptyNotesDraft' => 'Aucune note créée pour le moment.',
+        'emptyLinkedSteps' => 'Aucun pas.',
+        'stepSaveNotice' => 'L’étape sera ajoutée à la tâche lors de l’enregistrement.',
         'notes' => 'Notes',
         'noNotes' => 'No notes linked to this task or its steps.',
         'reloadError' => 'Impossible de recharger le panneau. Réessayez.',

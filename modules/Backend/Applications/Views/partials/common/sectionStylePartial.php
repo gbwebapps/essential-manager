@@ -1,3 +1,4 @@
+<?= view(\Modules\Backend\Template\Config\Views::OWNER_LIST_STYLE_PARTIAL, [], ['saveData'=>false]); ?>
 <?= view(\Modules\Backend\Tasks\Config\Views::SECTION_STYLE_PARTIAL, [], ['saveData' => false]); ?>
 <style>
     #applications-list .application-count.badge {

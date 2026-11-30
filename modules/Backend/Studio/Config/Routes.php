@@ -10,10 +10,16 @@ $routes->group('backend', ['filter' => 'authorization'], function ($routes) {
             $controller = '\\Modules\\Backend\\Studio\\Controllers\\StudioTasksController::';
             $routes->match(['GET','POST'], 'add', $controller . 'add', ['filter'=>'permission:tasks_add']);
             $routes->get('edit/(:uuid)', $controller . 'edit/$1', ['filter'=>'permission:tasks_edit']);
+            $routes->post('saveImages', $controller . 'saveImages', ['filter'=>'permission:tasks_edit']);
+            $routes->post('addStep', $controller . 'addStep', ['filter'=>'permission:tasks_edit']);
+            $routes->post('editStep', $controller . 'editStep', ['filter'=>'permission:tasks_edit']);
             $routes->post('edit', $controller . 'edit', ['filter'=>'permission:tasks_edit']);
             $routes->get('show/(:uuid)', $controller . 'show/$1', ['filter'=>'permission:tasks_show']);
-            foreach (['getGeneralData','getMetaData','getNotes','saveNote','deleteNote'] as $method):
+            foreach (['getGeneralData','getMetaData','getSteps','getNotes','saveNote','deleteNote'] as $method):
                 $routes->post($method, $controller . $method, ['filter'=>'permission:tasks_show,tasks_edit']);
+            endforeach;
+            foreach (['reorderSteps','deleteStep'] as $method):
+                $routes->post($method, $controller . $method, ['filter'=>'permission:tasks_edit']);
             endforeach;
             foreach (['complete','reopen','completeStep','reopenStep'] as $method):
                 $routes->post($method, $controller . $method, ['filter'=>'permission:tasks_complete']);

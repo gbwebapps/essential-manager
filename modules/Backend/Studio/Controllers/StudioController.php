@@ -40,13 +40,11 @@ class StudioController extends BackendController
     public function index(string $tab = 'tasks', bool $archived = false): string|ResponseInterface
     {
         if ( ! $this->allows('studio_show')): return $this->denied(); endif;
-        $this->studioClass->setArchiveContext($archived);
         $data=$this->studioClass->data();
-        $data['archiveList']=$archived;
-        if ($archived): $this->data['title']=lang('backend/tasks.archive.studioTitle'); $data['canReadNotes']=false; endif;
-        $data['studioTab']=$tab==='notes' && $data['canReadNotes'] ? 'notes' : ($data['canReadTasks']?'tasks':'notes');
+        $data['studioTab']=$archived && $data['canReadTasks']?'archived':($tab==='notes' && $data['canReadNotes']?'notes':($data['canReadTasks']?'tasks':'notes'));
         $data['studioOverview']=$data['canReadTasks']?$this->studioClass->overview():'';
-        $data['taskCount']=$data['canReadTasks']?$this->studioModel->taskCount($archived):0;
+        $data['taskCount']=$data['canReadTasks']?$this->studioModel->taskCount():0;
+        $data['archiveCount']=$data['canReadTasks']?$this->studioModel->taskCount(true):0;
         $data['noteCount']=$data['canReadNotes']?$this->studioModel->noteCount():0;
         return $this->render(Views::INDEX_VIEW,$data);
     }
@@ -139,8 +137,9 @@ class StudioController extends BackendController
     private function withList(array $result,string $kind,?array $state): array
     {
         if ($state!==null): $result['studioList']=$this->studioClass->listing($kind,$state); endif;
-        if ($kind==='tasks' && $this->canRead('tasks')): $result['studioOverview']=$this->studioClass->overview(); endif;
+        if ($this->canRead('tasks')): $result['studioOverview']=$this->studioClass->overview(); endif;
         $result['navigationCounts']=NavigationClass::counts($this->currentAdmin);
+        if ($this->canRead('tasks')): $result['archiveCount']=$this->studioModel->taskCount(true); endif;
         if ($this->allows('notes_show')): $result['noteCount']=$this->studioModel->noteCount(); endif;
         return $result;
     }

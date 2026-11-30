@@ -17,6 +17,15 @@ class Registrar
         return ['permissionProviders' => [static fn (): array => require __DIR__ . '/Permissions.php']];
     }
 
+    /** @return array Protezione delle sole nuove immagini Tasks/Studio negli endpoint GalleryOne condivisi. */
+    public static function Filters(): array
+    {
+        return [
+            'aliases'=>['studioTaskImages'=>\Modules\Backend\Studio\Filters\TaskImagesFilter::class],
+            'filters'=>['studioTaskImages'=>['before'=>['backend/galleryOne/*']]],
+        ];
+    }
+
     /** @return array File di rotte caricato dal sistema comune. */
     public static function Routing(): array
     {

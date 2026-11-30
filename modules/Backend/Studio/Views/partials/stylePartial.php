@@ -15,15 +15,9 @@
     .studio-panel-actions form { margin: 0; }
     .studio-panel-actions .btn-link { padding: .2rem; text-decoration: none; box-shadow: none !important; }
     :is(.studio-task-panel, .studio-note-panel) > .studio-panel-heading { border-bottom: 0 !important; }
-    .studio-task-body { border-top: 1px solid var(--app-border); padding: 1rem; }
-    .studio-task-description { white-space: pre-wrap; margin: 0 0 1rem; }
-    .studio-task-body > .card-header { padding: 0; border: 0 !important; background: none !important; margin-bottom: .65rem; }
-    .studio-task-body > .card-header h2 { background: none !important; }
-    .studio-task-body > .card-header h2 { font-size: .9rem; font-weight: 700; }
-    .studio-task-body > .card-body { padding: 0; }
-    .studio-task-body [data-task-work-steps] { gap: .65rem; }
-    .studio-task-notes { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--app-border); }
-    .studio-task-notes h3 { margin: 0; font-size: .95rem; }
+    .studio-task-body { border-top: 1px solid var(--app-border); padding: 0; }
+    .studio-task-body .card-header { min-block-size: 3.25rem; padding-block: .625rem; }
+    .studio-task-body .card-title { font-size: 1.4rem; font-weight: 700; line-height: 1.4; }
     .studio-note-title { min-width: 0; overflow-wrap: anywhere; }
     .studio-note-body { border-top: 1px solid var(--app-border); }
     .studio-list-controls { margin-inline: 0; align-items: end; margin-bottom: 0; }
@@ -50,7 +44,7 @@
         .studio-panel-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding: .75rem; }
         .studio-panel-actions { margin-inline-start: 0; justify-self: end; }
         .studio-task-toggle { width: 100%; }
-        .studio-task-body { padding: .75rem; }
+
         .studio-task-meta { gap: .35rem .65rem; }
     }
     @media (prefers-reduced-motion: reduce) { .studio-task-toggle > i { transition: none; } }

@@ -28,25 +28,25 @@
                 </div>
                 <!-- End General Data -->
 
-                <!-- Meta Data -->
-                <div class="card-header rounded-0 d-flex justify-content-between align-items-center" style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);">
-                    <h2 class="card-title text-start mb-0"><?= ui_text('backend/applications.panels.metaData', [], false); ?></h2>
-                    <input type="hidden" name="uuid" value="<?= esc($application->uuid, 'attr'); ?>" form="getMetaData">
-                    <button type="submit" class="btn btn-sm app-btn-secondary" form="getMetaData">
-                        <i class="fa-solid fa-arrows-rotate me-1"></i><?= ui_text('backend/applications.buttons.reload', [], false); ?>
-                    </button>
-                </div>
-                <div id="metaData">
-                    <?= $this->include(\Modules\Backend\Applications\Config\Views::META_DATA_PARTIAL, $this->data); ?>
-                </div>
-                <!-- End Meta Data -->
-
                 <!-- UUID -->
                 <input type="hidden" name="uuid" id="uuid" value="<?= esc($application->uuid, 'attr'); ?>">
 
             </form>
 
-            <?= $this->include(\Modules\Backend\Applications\Config\Views::RELATED_PANELS_PARTIAL); ?>
+            <?= $this->include(\Modules\Backend\Applications\Config\Views::DRAFT_PANELS_PARTIAL); ?>
+
+            <!-- Meta Data -->
+            <div class="card-header rounded-0 d-flex justify-content-between align-items-center" style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);">
+                <h2 class="card-title text-start mb-0"><?= ui_text('backend/applications.panels.metaData', [], false); ?></h2>
+                <input type="hidden" name="uuid" value="<?= esc($application->uuid, 'attr'); ?>" form="getMetaData">
+                <button type="submit" class="btn btn-sm app-btn-secondary" form="getMetaData">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i><?= ui_text('backend/applications.buttons.reload', [], false); ?>
+                </button>
+            </div>
+            <div id="metaData">
+                <?= $this->include(\Modules\Backend\Applications\Config\Views::META_DATA_PARTIAL, $this->data); ?>
+            </div>
+            <!-- End Meta Data -->
 
         </div>
 

@@ -105,8 +105,10 @@ return [
         'searchTitle' => '标题',
     ],
     'actions' => [
+        'dragStep' => '调整步骤顺序：拖动或按空格键并使用方向键',
         'readNote' => '点击阅读',
         'addStep' => '添加步骤',
+        'editStep' => '编辑步骤',
         'removeStep' => '移除步骤',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Add note',
         'close' => 'Close',
         'save' => 'Save',
-        'moveUp' => 'Move up',
-        'moveDown' => 'Move down',
         'show' => '详情',
         'edit' => '修改',
         'softDelete' => '删除',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => '显示元数据',
     ],
     'messages' => [
+        'confirmDeleteStep' => '永久删除此步骤及其笔记？',
+        'stepsChanged' => '步骤顺序已更改。请重新加载面板后重试。',
+        'stepOrderSaved' => '步骤顺序已更新。',
+
         'noteSaveNotice' => '备注将保存到选定的任务或步骤。',
         'confirmDeleteNote' => '永久删除此备注？',
         'noteDeleted' => '备注已永久删除。',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => '最多允许 100 个步骤。',
         'invalidStep' => 'Each step requires valid text up to 255 characters.',
         'foreignStep' => 'A supplied step does not belong to this task.',
-        'stepInUse' => '此步骤有关联操作，请先移除这些关联。',
         'projectUnavailable' => 'The project is unavailable.',
         'notFound' => 'The task does not belong to this project or application or has been deleted.',
         'saveSuccess' => 'Task and steps saved.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'The task context cannot be changed after creation.',
         'contextInactive' => 'The task or its context is deleted. Restore it before working.',
         'notTrashed' => 'The item is not deleted.',
-        'hasReferences' => '请先移除与任务或其步骤关联的操作。',
         'softDeleteSuccess' => 'Task moved to trash.',
         'restoreDeleteSuccess' => 'Task restored.',
         'hardDeleteSuccess' => 'Task permanently deleted.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => '重新加载步骤并放弃步骤及其备注草稿中未保存的更改？',
+        'emptyStepsDraft' => '尚未创建步骤。',
+        'emptyNotesDraft' => '尚未创建备注。',
+        'emptyLinkedSteps' => '没有步骤。',
+        'stepSaveNotice' => '保存后将把此步骤添加到任务。',
         'notes' => 'Notes',
         'noNotes' => 'No notes linked to this task or its steps.',
         'reloadError' => '无法重新加载面板，请重试。',

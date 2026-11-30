@@ -121,9 +121,10 @@ class ApplicationsController extends BackendController
                 $this->prepareView('edit');
                 return $this->jsonResponse(['result' => true, 'output' => view(Views::EDIT_PARTIAL, $this->data)]);
             endif;
-            $result = $this->applicationsModel->edit($posts);
+            $result = model(\Modules\Backend\Applications\Models\ApplicationsDraftModel::class)->saveEditor($posts, $this->currentAdmin->uuid ?? null, $this->draftPermissions());
             if ($result['result']): $this->audit('EDIT_APPLICATIONS', $posts['uuid'], $result['row']->name); endif;
-            unset($result['row']);
+            foreach ($result['relatedAudits'] ?? [] as $entry): $this->audit($entry['action'], $entry['uuid'], $entry['name'], $entry['section']); endforeach;
+            unset($result['row'], $result['relatedAudits']);
             if ($result['result']): $result['navigationCounts'] = \Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin); endif;
             return $this->jsonResponse($this->withValidationMessage($result));
         endif;
@@ -134,7 +135,7 @@ class ApplicationsController extends BackendController
     }
 
     /**
-     * Mostra il dettaglio di un’applicazione attiva e i dati collegati in sola lettura.
+     * Mostra i dati generali e le azioni autorizzate sui task e sulle note collegati.
      * @param string $uuid Identificativo nella rotta.
      * @return string HTML del dettaglio.
      */
@@ -259,7 +260,7 @@ class ApplicationsController extends BackendController
     }
 
     /**
-     * Valida UUID e contesto dei pannelli, mantenendo la sola lettura dopo la ricarica di show.
+     * Valida UUID e contesto dei pannelli, preservando permessi e stato del proprietario.
      * @param string $kind Tipo interno task oppure note.
      * @return ResponseInterface Risposta JSON del pannello richiesto.
      */
@@ -274,7 +275,7 @@ class ApplicationsController extends BackendController
         if ($application->deleted_at !== null): return $this->jsonResponse(['result' => false, 'message' => lang('backend/applications.messages.cannotModifyDeleted')]); endif;
         return $this->jsonResponse(['result' => true, 'output' => view(Views::RELATED_ITEMS_PARTIAL, [
             'relatedKind' => $kind,
-            'relatedReadOnly' => $posts['context'] === 'show',
+            'relatedReadOnly' => $application->deleted_at !== null || ($application->project_deleted_at ?? null) !== null,
             'relatedItems' => $kind === 'task' ? $this->tasksModel->getForApplication($application->uuid, $this->allows('notes_show')) : $this->notesModel->getForApplication($application->uuid),
             'relatedApplication' => $application,
             'currentAdmin' => $this->currentAdmin,
@@ -306,9 +307,10 @@ class ApplicationsController extends BackendController
      */
     private function validateDraft(string $kind): ResponseInterface
     {
+        $posts = $this->request->getPost();
+        if (($posts['context'] ?? null) === 'edit'): return $this->validateEditDraft($kind, $posts); endif;
         $module = $kind === 'task' ? 'tasks' : 'notes';
         if ( ! $this->allows('applications_add') || ! $this->allows($module . '_add')): return $this->forbidden(); endif;
-        $posts = $this->request->getPost();
         if ($kind === 'task' && ($posts['status'] ?? null) === 'completed' && ! $this->allows('tasks_complete')): return $this->forbidden(); endif;
         $result = $kind === 'task'
             ? model(\Modules\Backend\Tasks\Models\TaskModalModel::class)->validateDraftPayload($posts, $this->taskNotePermissions())
@@ -321,6 +323,42 @@ class ApplicationsController extends BackendController
             ], ['saveData'=>false]);
         endif;
         return $this->jsonResponse($this->withValidationMessage($result, 'modal'));
+    }
+
+    /** @return array Permessi distinti applicati a tutte le operazioni atomiche della bozza. */
+    private function draftPermissions(): array
+    {
+        $acl = ['notes'=>$this->taskNotePermissions(), 'complete'=>$this->allows('tasks_complete')];
+        foreach (['task'=>'tasks','note'=>'notes'] as $kind=>$module):
+            foreach (['add','edit','delete'] as $operation): $acl[$kind.'_'.$operation] = $this->allows($module.'_'.$operation); endforeach;
+        endforeach;
+        return $acl;
+    }
+
+    /** @return ResponseInterface Valida una bozza Edit nel suo proprietario, senza salvare nulla. */
+    private function validateEditDraft(string $kind, array $posts): ResponseInterface
+    {
+        if (!$this->allows('applications_edit')): return $this->forbidden(); endif;
+        $owner = $posts['application_uuid'] ?? null;
+        if (!is_string($owner) || !$this->validateData(['uuid'=>$owner],$this->applicationsModel->delValidationRules())): return $this->validationResponse('modal'); endif;
+        $application = $this->applicationOr404($owner);
+        if ($application->deleted_at!==null || ($application->project_deleted_at??null)!==null): return $this->forbidden(); endif;
+        unset($posts['application_uuid'],$posts['context']);
+        $operation = ['data'=>$posts];
+        if (($posts['uuid']??'')!==''):
+            $operation['uuid']=$posts['uuid']; $operation['version']=$posts['version']??null;
+        endif;
+        unset($operation['data']['version'],$operation['data']['uuid']);
+        $result=model(\Modules\Backend\Applications\Models\ApplicationsDraftModel::class)->validateOperation($operation,$kind,$owner,$this->draftPermissions());
+        if ($result['result']):
+            $result['previewOutput']=view(Views::RELATED_ITEMS_PARTIAL,[
+                'relatedKind'=>$kind,'relatedDraft'=>true,'applicationEditDraft'=>true,'relatedReadOnly'=>false,
+                'relatedItems'=>[\Modules\Backend\Tasks\Libraries\TasksClass::draftRecord($result['data'],$kind)],
+                'relatedApplication'=>$application,'currentAdmin'=>$this->currentAdmin,
+            ],['saveData'=>false]);
+        endif;
+        unset($result['posts'],$result['operation']);
+        return $this->jsonResponse($this->withValidationMessage($result,'modal'));
     }
 
     /**

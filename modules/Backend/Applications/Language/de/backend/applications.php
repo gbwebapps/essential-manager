@@ -85,6 +85,7 @@ return [
         'showSystemDetails' => 'Metadaten anzeigen',
     ],
     'messages' => [
+        'relatedChanged' => 'Verknüpfte Daten wurden geändert. Laden Sie die Daten neu und versuchen Sie es erneut.',
         'noDataChanged' => 'Es wurden keine Änderungen vorgenommen.',
         'validationErrors' => 'Validierungsfehler.',
         'invalidData' => 'The submitted data is invalid.',

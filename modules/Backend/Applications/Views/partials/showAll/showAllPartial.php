@@ -12,22 +12,22 @@
 
                 <?= $this->include('backend/template/paginationView'); ?>
 
-                <div class="table-responsive border-top">
+                <div class="table-responsive border-top" tabindex="0">
                     <?php $icon = ($posts['order'] === 'desc') ? '<i class="fa-solid fa-arrow-down"></i>' : '<i class="fa-solid fa-arrow-up"></i>'; ?>
                     <div class="lastItemPage" data-lastitempage="<?= esc((string) $data['lastItemPage'], 'attr'); ?>"></div>
-                    <table class="table table-condensed mb-0">
+                    <table class="table table-condensed mb-0 owner-list-table">
                         <thead>
                             <tr class="sorting">
-                                <th style="width: 2.5%;">&nbsp;</th>
-                                <th>
+                                <th class="owner-list-meta">&nbsp;</th>
+                                <th class="owner-list-name">
                                     <a class="sort" href="#" data-column="name" data-order="<?= (($posts['order'] === 'desc' && $posts['column'] === 'name') ? 'asc' : 'desc'); ?>">
                                         <?= ui_text('backend/applications.labels.name', [], false); ?> <?= (($posts['column'] === 'name') ? '&nbsp;' . $icon : ''); ?>
                                     </a>
                                 </th>
-                                <th><?= ui_text('backend/applications.labels.project', [], false); ?></th>
+                                <th class="owner-list-parent"><?= ui_text('backend/applications.labels.project', [], false); ?></th>
                                 <th class="text-center text-nowrap"><?= ui_text('backend/applications.related.tasks', [], false); ?></th>
                                 <th class="text-center text-nowrap"><?= ui_text('backend/applications.related.notes', [], false); ?></th>
-                                <th style="width: 1%;" class="text-nowrap text-end"><?= ui_text('backend/applications.buttons.actions', [], false); ?></th>
+                                <th class="owner-list-actions text-nowrap text-end"><?= ui_text('backend/applications.buttons.actions', [], false); ?></th>
                             </tr>
                         </thead>
                         <tbody id="applicationsBody">
@@ -39,8 +39,8 @@
                                             <i class="fa-solid fa-chevron-right"></i>
                                         </button>
                                     </td>
-                                    <td class="align-middle fw-bold text-break"><?= esc($application->name); ?></td>
-                                    <td class="align-middle text-break"><?= esc($application->project_name ?? ''); ?></td>
+                                    <td class="align-middle fw-bold text-break owner-list-name"><?= esc($application->name); ?></td>
+                                    <td class="align-middle text-break owner-list-parent"><?= esc($application->project_name ?? ''); ?></td>
                                     <td class="align-middle text-center"><span data-count-kind="tasks" class="badge application-count"><?= (int) ($application->task_count ?? 0); ?></span></td>
                                     <td class="align-middle text-center"><span data-count-kind="notes" class="badge application-count"><?= (int) ($application->note_count ?? 0); ?></span></td>
                                     <!-- Azioni dell’applicazione, allineate a destra -->

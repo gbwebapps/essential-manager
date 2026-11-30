@@ -432,7 +432,7 @@ export function handleValidationErrors(errors) {
 }
 
 /* Funzione per gestire gli errori per le immagini adattata a CI4 */
-export function handleValidationImages(errors) {
+export function handleValidationImages(errors, root = document) {
     Object.entries(errors).forEach(([key, message]) => {
         
         /* Intercettiamo le chiavi che iniziano con "images." */
@@ -442,7 +442,7 @@ export function handleValidationImages(errors) {
             const id = key.split('.')[1];
             
             /* Cerchiamo direttamente l'ID del div di errore che è fuori dal preview-item */
-            const errorBox = document.getElementById(`error-img-${id}`);
+            const errorBox = root.querySelector(`#${CSS.escape(`error-img-${id}`)}`);
             
             if (errorBox) {
                 errorBox.textContent = Array.isArray(message) ? message.join(', ') : String(message);

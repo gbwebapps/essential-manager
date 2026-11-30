@@ -20,6 +20,16 @@
 
 
 
+            <?php if ($studioTaskContext ?? false): ?>
+            <form novalidate id="getImages"></form>
+            <div id="studio-task-images">
+                <?= view(\Modules\Backend\Studio\Config\Views::TASK_IMAGES_PARTIAL, ['task'=>$task, 'editing'=>true, 'standalone'=>true, 'taskImages'=>$taskImages ?? [], 'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+            </div>
+            <div id="studio-task-steps">
+                <?= view(\Modules\Backend\Tasks\Config\Views::STEPS_PARTIAL, $this->data, ['saveData'=>false]); ?>
+            </div>
+            <?php endif; ?>
+
             <?= $this->include(\Modules\Backend\Tasks\Config\Views::NOTES_PANEL_PARTIAL); ?>
 
             <!-- Meta Data -->

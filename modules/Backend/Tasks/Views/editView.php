@@ -15,6 +15,5 @@
         </div>
     </div>
 
-    <?= $this->include(\Modules\Backend\Tasks\Config\Views::NOTE_MODAL_PARTIAL); ?>
 
 <?= $this->endSection() ?>

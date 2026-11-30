@@ -105,8 +105,10 @@ return [
         'searchTitle' => 'Title',
     ],
     'actions' => [
+        'dragStep' => 'Reorder step: drag or press Space and use the arrow keys',
         'readNote' => 'Click to read',
         'addStep' => 'Add step',
+        'editStep' => 'Edit step',
         'removeStep' => 'Remove step',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
@@ -114,8 +116,6 @@ return [
         'addNote' => 'Add note',
         'close' => 'Close',
         'save' => 'Save',
-        'moveUp' => 'Move up',
-        'moveDown' => 'Move down',
         'show' => 'Details',
         'edit' => 'Edit',
         'softDelete' => 'Delete',
@@ -134,6 +134,10 @@ return [
         'showSystemDetails' => 'Show metadata',
     ],
     'messages' => [
+        'confirmDeleteStep' => 'Permanently delete this step and its notes?',
+        'stepsChanged' => 'The step order has changed. Reload the panel and try again.',
+        'stepOrderSaved' => 'Step order updated.',
+
         'noteSaveNotice' => 'The note is saved to the selected task or step.',
         'confirmDeleteNote' => 'Permanently delete this note?',
         'noteDeleted' => 'Note permanently deleted.',
@@ -143,7 +147,6 @@ return [
         'invalidSteps' => 'A maximum of 100 steps is allowed.',
         'invalidStep' => 'Each step requires valid text up to 255 characters.',
         'foreignStep' => 'A supplied step does not belong to this task.',
-        'stepInUse' => 'This step has linked operations: remove those links first.',
         'projectUnavailable' => 'The project is unavailable.',
         'notFound' => 'The task does not belong to this project or application or has been deleted.',
         'saveSuccess' => 'Task and steps saved.',
@@ -159,7 +162,6 @@ return [
         'contextFixed' => 'The task context cannot be changed after creation.',
         'contextInactive' => 'The task or its context is deleted. Restore it before working.',
         'notTrashed' => 'The item is not deleted.',
-        'hasReferences' => 'Remove operations linked to the task or its steps first.',
         'softDeleteSuccess' => 'Task moved to trash.',
         'restoreDeleteSuccess' => 'Task restored.',
         'hardDeleteSuccess' => 'Task permanently deleted.',
@@ -179,6 +181,11 @@ return [
     'audits' => [
     ],
     'related' => [
+        'confirmReloadSteps' => 'Reload steps and discard unsaved changes to steps and their draft notes?',
+        'emptyStepsDraft' => 'No steps created yet.',
+        'emptyNotesDraft' => 'No notes created yet.',
+        'emptyLinkedSteps' => 'There are no steps.',
+        'stepSaveNotice' => 'The step will be added to the task when saved.',
         'notes' => 'Notes',
         'noNotes' => 'No notes linked to this task or its steps.',
         'reloadError' => 'Unable to reload the panel. Please try again.',

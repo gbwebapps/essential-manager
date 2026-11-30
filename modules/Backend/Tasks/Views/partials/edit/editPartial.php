@@ -5,6 +5,7 @@
 
 <!-- Form per aggiornamento metadati -->
 <form novalidate id="getMetaData"></form>
+<?php if ($studioTaskContext ?? false): ?><form novalidate id="getImages"></form><?php endif; ?>
 
 <div class="row">
     <div class="col-12 col-lg-8 offset-lg-2">

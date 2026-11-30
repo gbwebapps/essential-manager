@@ -121,9 +121,10 @@ class ProjectsController extends BackendController
                 $this->prepareView('edit');
                 return $this->jsonResponse(['result' => true, 'output' => view(Views::EDIT_PARTIAL, $this->data)]);
             endif;
-            $result = $this->projectsModel->edit($posts);
-            if ($result['result']): $this->audit('EDIT_PROJECTS', $posts['uuid'], $result['row']->name); endif;
-            unset($result['row']);
+            $result = model(\Modules\Backend\Projects\Models\ProjectsDraftModel::class)->saveEditor($posts, $this->currentAdmin->uuid ?? null, $this->draftPermissions());
+            if ($result['result']): $this->audit('EDIT_APPLICATIONS', $posts['uuid'], $result['row']->name); endif;
+            foreach ($result['relatedAudits'] ?? [] as $entry): $this->audit($entry['action'], $entry['uuid'], $entry['name'], $entry['section']); endforeach;
+            unset($result['row'], $result['relatedAudits']);
             if ($result['result']): $result['navigationCounts'] = \Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin); endif;
             return $this->jsonResponse($this->withValidationMessage($result));
         endif;
@@ -134,7 +135,7 @@ class ProjectsController extends BackendController
     }
 
     /**
-     * Mostra il dettaglio di un progetto attivo e i dati collegati in sola lettura.
+     * Mostra i dati generali e le azioni autorizzate sui task e sulle note del progetto.
      * @param string $uuid Identificativo nella rotta.
      * @return string HTML del dettaglio.
      */
@@ -259,7 +260,7 @@ class ProjectsController extends BackendController
     }
 
     /**
-     * Valida UUID e contesto dei pannelli, mantenendo la sola lettura dopo la ricarica di show.
+     * Valida UUID e contesto dei pannelli, preservando i permessi del proprietario.
      * @param string $kind Tipo interno task oppure note.
      * @return ResponseInterface Risposta JSON del pannello richiesto.
      */
@@ -274,7 +275,7 @@ class ProjectsController extends BackendController
         if ($project->deleted_at !== null): return $this->jsonResponse(['result' => false, 'message' => lang('backend/projects.messages.cannotModifyDeleted')]); endif;
         return $this->jsonResponse(['result' => true, 'output' => view(Views::RELATED_ITEMS_PARTIAL, [
             'relatedKind' => $kind,
-            'relatedReadOnly' => $posts['context'] === 'show',
+            'relatedReadOnly' => $project->deleted_at !== null,
             'relatedItems' => $kind === 'task' ? $this->tasksModel->getForProject($project->uuid, $this->allows('notes_show')) : $this->notesModel->getForProject($project->uuid),
             'relatedProject' => $project,
             'currentAdmin' => $this->currentAdmin,
@@ -306,9 +307,10 @@ class ProjectsController extends BackendController
      */
     private function validateDraft(string $kind): ResponseInterface
     {
+        $posts = $this->request->getPost();
+        if (($posts['context'] ?? null) === 'edit'): return $this->validateEditDraft($kind, $posts); endif;
         $module = $kind === 'task' ? 'tasks' : 'notes';
         if ( ! $this->allows('projects_add') || ! $this->allows($module . '_add')): return $this->forbidden(); endif;
-        $posts = $this->request->getPost();
         if ($kind === 'task' && ($posts['status'] ?? null) === 'completed' && ! $this->allows('tasks_complete')): return $this->forbidden(); endif;
         $result = $kind === 'task'
             ? model(\Modules\Backend\Tasks\Models\TaskModalModel::class)->validateDraftPayload($posts, $this->taskNotePermissions())
@@ -321,6 +323,42 @@ class ProjectsController extends BackendController
             ], ['saveData'=>false]);
         endif;
         return $this->jsonResponse($this->withValidationMessage($result, 'modal'));
+    }
+
+    /** @return array Permessi distinti applicati a tutte le operazioni atomiche della bozza. */
+    private function draftPermissions(): array
+    {
+        $acl = ['notes'=>$this->taskNotePermissions(), 'complete'=>$this->allows('tasks_complete')];
+        foreach (['task'=>'tasks','note'=>'notes'] as $kind=>$module):
+            foreach (['add','edit','delete'] as $operation): $acl[$kind.'_'.$operation] = $this->allows($module.'_'.$operation); endforeach;
+        endforeach;
+        return $acl;
+    }
+
+    /** @return ResponseInterface Valida una bozza Edit nel suo proprietario, senza salvare nulla. */
+    private function validateEditDraft(string $kind, array $posts): ResponseInterface
+    {
+        if (!$this->allows('projects_edit')): return $this->forbidden(); endif;
+        $owner = $posts['project_uuid'] ?? null;
+        if (!is_string($owner) || !$this->validateData(['uuid'=>$owner],$this->projectsModel->delValidationRules())): return $this->validationResponse('modal'); endif;
+        $project = $this->projectOr404($owner);
+        if ($project->deleted_at!==null): return $this->forbidden(); endif;
+        unset($posts['project_uuid'],$posts['context']);
+        $operation = ['data'=>$posts];
+        if (($posts['uuid']??'')!==''):
+            $operation['uuid']=$posts['uuid']; $operation['version']=$posts['version']??null;
+        endif;
+        unset($operation['data']['version'],$operation['data']['uuid']);
+        $result=model(\Modules\Backend\Projects\Models\ProjectsDraftModel::class)->validateOperation($operation,$kind,$owner,$this->draftPermissions());
+        if ($result['result']):
+            $result['previewOutput']=view(Views::RELATED_ITEMS_PARTIAL,[
+                'relatedKind'=>$kind,'relatedDraft'=>true,'projectEditDraft'=>true,'relatedReadOnly'=>false,
+                'relatedItems'=>[\Modules\Backend\Tasks\Libraries\TasksClass::draftRecord($result['data'],$kind)],
+                'relatedProject'=>$project,'currentAdmin'=>$this->currentAdmin,
+            ],['saveData'=>false]);
+        endif;
+        unset($result['posts'],$result['operation']);
+        return $this->jsonResponse($this->withValidationMessage($result,'modal'));
     }
 
     /**

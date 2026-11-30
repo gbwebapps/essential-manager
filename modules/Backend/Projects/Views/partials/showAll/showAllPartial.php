@@ -12,23 +12,23 @@
 
                 <?= $this->include('backend/template/paginationView'); ?>
 
-                <div class="table-responsive border-top">
+                <div class="table-responsive border-top" tabindex="0">
                     <?php $icon = ($posts['order'] === 'desc') ? '<i class="fa-solid fa-arrow-down"></i>' : '<i class="fa-solid fa-arrow-up"></i>'; ?>
                     <div class="lastItemPage" data-lastitempage="<?= esc((string) $data['lastItemPage'], 'attr'); ?>"></div>
-                    <table class="table table-condensed mb-0">
+                    <table class="table table-condensed mb-0 owner-list-table">
                         <thead>
                             <tr class="sorting">
-                                <th style="width: 2.5%;">&nbsp;</th>
-                                <th>
+                                <th class="owner-list-meta">&nbsp;</th>
+                                <th class="owner-list-name">
                                     <a class="sort" href="#" data-column="name" data-order="<?= (($posts['order'] === 'desc' && $posts['column'] === 'name') ? 'asc' : 'desc'); ?>">
                                         <?= ui_text('backend/projects.labels.name', [], false); ?> <?= (($posts['column'] === 'name') ? '&nbsp;' . $icon : ''); ?>
                                     </a>
                                 </th>
-                                <th><?= ui_text('backend/projects.labels.parentProject', [], false); ?></th>
+                                <th class="owner-list-parent"><?= ui_text('backend/projects.labels.parentProject', [], false); ?></th>
                                 <th class="text-center text-nowrap"><?= ui_text('backend/projects.labels.applications', [], false); ?></th>
                                 <th class="text-center text-nowrap"><?= ui_text('backend/projects.related.tasks', [], false); ?></th>
                                 <th class="text-center text-nowrap"><?= ui_text('backend/projects.related.notes', [], false); ?></th>
-                                <th style="width: 1%;" class="text-nowrap text-end"><?= ui_text('backend/projects.buttons.actions', [], false); ?></th>
+                                <th class="owner-list-actions text-nowrap text-end"><?= ui_text('backend/projects.buttons.actions', [], false); ?></th>
                             </tr>
                         </thead>
                         <tbody id="projectsBody">
@@ -40,8 +40,8 @@
                                             <i class="fa-solid fa-chevron-right"></i>
                                         </button>
                                     </td>
-                                    <td class="align-middle fw-bold text-break"><?= esc($project->name); ?></td>
-                                    <td class="align-middle text-break"><?= esc($project->parent_project_name ?? ''); ?></td>
+                                    <td class="align-middle fw-bold text-break owner-list-name"><?= esc($project->name); ?></td>
+                                    <td class="align-middle text-break owner-list-parent"><?= esc($project->parent_project_name ?? ''); ?></td>
                                     <td class="align-middle text-center"><?php if (\App\Libraries\Backend\AuthorizationClass::allows($currentAdmin ?? null, 'applications_show_all')): ?><a data-count-kind="applications" class="badge project-count text-decoration-none" href="<?= esc(base_url('backend/applications/showAll') . '?project_uuid=' . rawurlencode($project->uuid), 'attr'); ?>"><?= (int) ($project->application_count ?? 0); ?></a><?php else: ?><span data-count-kind="applications" class="badge project-count"><?= (int) ($project->application_count ?? 0); ?></span><?php endif; ?></td>
                                     <td class="align-middle text-center"><span data-count-kind="tasks" class="badge project-count"><?= (int) ($project->task_count ?? 0); ?></span></td>
                                     <td class="align-middle text-center"><span data-count-kind="notes" class="badge project-count"><?= (int) ($project->note_count ?? 0); ?></span></td>

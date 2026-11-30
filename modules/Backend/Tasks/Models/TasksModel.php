@@ -277,6 +277,197 @@ class TasksModel extends BackendModel
         return $row;
     }
 
+    /** @param array $posts Payload non attendibile del modale. @return array UUID e titolo validati oppure errori aggregati. */
+    public function validateNewStep(array $posts): array
+    {
+        $errors=[];
+        if (array_diff(array_keys($posts), ['uuid','title'])): $errors['payload']=lang('backend/tasks.messages.invalidData'); endif;
+        $validator=service('validation')->reset()->setRules($this->delValidationRules()+[
+            'title'=>['label'=>lang('backend/tasks.labels.step'),'rules'=>['required','string','max_length[255]','regex_match[/^(?=.*[\p{L}\p{N}])[^\x00-\x1F\x7F-\x9F<>]+$/u]']],
+        ]);
+        foreach (['uuid','title'] as $key): if (isset($posts[$key]) && ! is_string($posts[$key])): $errors[$key]=lang('backend/tasks.messages.invalidData'); endif; endforeach;
+        $data=['uuid'=>is_string($posts['uuid']??null)?trim($posts['uuid']):'', 'title'=>is_string($posts['title']??null)?trim($posts['title']):''];
+        if ( ! $validator->run($data)): $errors+=$validator->getErrors(); endif;
+        return $errors ? $this->validationFailure($errors) : ['result'=>true,'data'=>$data];
+    }
+
+    /**
+     * Aggiunge in coda un passo al task autorizzato senza riscrivere il task o le note.
+     * @param array $data UUID e titolo gia validati da validateNewStep().
+     * @param string $adminUuid Identita autenticata.
+     * @param bool $canComplete Autorizza anche la riapertura implicita di un task completato.
+     * @return array Esito atomico con task riletto e senza inserimenti parziali.
+     */
+    public function appendStep(array $data, string $adminUuid, bool $canComplete): array
+    {
+        $checked=$this->validateNewStep($data);
+        if ( ! $checked['result']): return $checked; endif;
+        $data=$checked['data'];
+        try {
+            $this->db->transBegin();
+            $task=$this->lockTask($data['uuid']);
+            if ($task->status === 'completed' && ! $canComplete): throw new \DomainException(lang('backend/tasks.messages.completionForbidden')); endif;
+            $steps=$this->db->query('select count(*) total,coalesce(max(position),0) position from task_steps where task_uuid=?',[$task->uuid])->getRow();
+            if ((int)$steps->total >= 100): throw new \DomainException(lang('backend/tasks.messages.invalidSteps')); endif;
+            $now=date('Y-m-d H:i:s');
+            $this->execute('insert into task_steps (uuid,task_uuid,title,position,created_at) values (?,?,?,?,?)',[$this->generateUUID(),$task->uuid,$data['title'],(int)$steps->position+1,$now]);
+            $this->syncProgress($task->uuid,$task->status !== 'todo');
+            return $this->finishTask($task->uuid);
+        } catch (\Throwable $error) { return $this->failTask($error); }
+    }
+
+    /**
+     * Valida l'aggiornamento del solo testo del passo, aggregando identità, versione e titolo.
+     * @param array $posts UUID del task/passo, versione del contenuto e titolo non attendibili.
+     * @return array Payload normalizzato oppure errori dei campi, senza scritture.
+     */
+    public function validateStepEdit(array $posts): array
+    {
+        $identity = $this->validateStepMutation(array_diff_key($posts, ['title'=>true]), false);
+        $content = $this->validateNewStep(array_intersect_key($posts, ['uuid'=>true, 'title'=>true]));
+        $errors = ($identity['errors'] ?? []) + ($content['errors'] ?? []);
+        return $errors ? $this->validationFailure($errors) : ['result'=>true, 'data'=>$identity['data'] + ['title'=>$content['data']['title']]];
+    }
+
+    /** @param object $step Passo persistito. @return string Versione del testo, indipendente da note, ordine e completamento. */
+    public static function stepContentVersion(object $step): string
+    {
+        return hash('sha256', json_encode([$step->uuid, $step->title], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Aggiorna il titolo del solo passo autorizzato; conserva ordine, note e completamento.
+     * @param array $posts Dati non attendibili ricontrollati prima della transazione.
+     * @return array Record del task aggiornato oppure conflitto/errori senza scritture parziali.
+     */
+    public function editStep(array $posts): array
+    {
+        $checked = $this->validateStepEdit($posts);
+        if ( ! $checked['result']): return $checked; endif;
+        $data = $checked['data'];
+        try {
+            $this->db->transBegin();
+            $task = $this->lockTask($data['uuid']);
+            $step = $this->db->query('select uuid,title from task_steps where uuid=? and task_uuid=? for update', [$data['step_uuid'], $task->uuid])->getRow();
+            if ( ! $step): throw new \DomainException(lang('backend/tasks.messages.foreignStep')); endif;
+            if ( ! hash_equals(self::stepContentVersion($step), $data['version'])): throw new \DomainException(lang('backend/tasks.messages.stepsChanged')); endif;
+            if ($step->title === $data['title']): return $this->unchangedTransaction(); endif;
+            $now = date('Y-m-d H:i:s');
+            $this->execute('update task_steps set title=?,updated_at=? where uuid=? and task_uuid=?', [$data['title'], $now, $step->uuid, $task->uuid]);
+            $this->execute('update tasks set updated_at=? where uuid=?', [$now, $task->uuid]);
+            return $this->finishTask($task->uuid);
+        } catch (\Throwable $error) { return $this->failTask($error); }
+    }
+
+    /**
+     * Impronta dell'ordine e dell'insieme dei passi: impedisce di sovrascrivere riordini concorrenti.
+     * @param object[] $steps Passi persistiti in ordine di posizione.
+     * @return string Hash non reversibile, senza dati di note o contenuti.
+     */
+    public static function stepsOrderVersion(array $steps): string
+    {
+        return hash('sha256', implode(',', array_map(static fn(object $step): string => strtolower($step->uuid), $steps)));
+    }
+
+    /**
+     * Valida integralmente le azioni immediate sui passi; il client non sceglie colonne o posizioni SQL.
+     * @param array $posts Payload non attendibile, inclusi tutti gli identificativi e la versione.
+     * @param bool $reorder True per l'elenco ordinato, false per l'eliminazione di un passo.
+     * @return array Dati normalizzati oppure errori aggregati prima di ogni scrittura.
+     */
+    public function validateStepMutation(array $posts, bool $reorder): array
+    {
+        $errors = [];
+        $invalid = lang('backend/tasks.messages.invalidData');
+        $allowed = $reorder ? ['uuid','version','order'] : ['uuid','version','step_uuid'];
+        if (array_diff(array_keys($posts), $allowed)): $errors['payload'] = $invalid; endif;
+        $rules = $this->delValidationRules() + ['version'=>['rules'=>['required','string','regex_match[/^[a-f0-9]{64}$/]']]];
+        if ( ! $reorder): $rules['step_uuid'] = $this->delValidationRules()['uuid']; endif;
+        $validator = service('validation')->reset()->setRules($rules);
+        if ( ! $validator->run($posts)): $errors += $validator->getErrors(); endif;
+        $data = [];
+        foreach ($reorder ? ['uuid','version'] : ['uuid','version','step_uuid'] as $field):
+            if ( ! is_string($posts[$field] ?? null)): $errors[$field] = $invalid;
+            else: $data[$field] = strtolower($posts[$field]); endif;
+        endforeach;
+        if ($reorder):
+            $order = $posts['order'] ?? null;
+            if ( ! is_array($order) || ! array_is_list($order) || count($order) < 1 || count($order) > 100):
+                $errors['order'] = $invalid;
+            else:
+                $seen = []; $data['order'] = [];
+                foreach ($order as $index => $uuid):
+                    if ( ! is_string($uuid) || ! $this->validUuid($uuid) || isset($seen[strtolower($uuid)])):
+                        $errors['order.'.$index] = $invalid;
+                    else:
+                        $uuid = strtolower($uuid); $seen[$uuid] = true; $data['order'][] = $uuid;
+                    endif;
+                endforeach;
+            endif;
+        endif;
+        return $errors ? $this->validationFailure($errors) : ['result'=>true,'data'=>$data];
+    }
+
+    /**
+     * Riordina tutti e soli i passi del task autorizzato in una transazione, preservando note e completamenti.
+     * @param array $data UUID, versione e lista ordinata già validati dal model.
+     * @return array Esito persistito o conflitto senza modifiche parziali.
+     */
+    public function reorderSteps(array $data): array
+    {
+        try {
+            $this->db->transBegin(); $this->lockTask($data['uuid']);
+            $steps = $this->db->query('select * from task_steps where task_uuid=? order by position for update', [$data['uuid']])->getResult();
+            if ( ! hash_equals(self::stepsOrderVersion($steps), $data['version'])): throw new \DomainException(lang('backend/tasks.messages.stepsChanged')); endif;
+            $current = array_map(static fn(object $step): string => $step->uuid, $steps);
+            $expected = $current; $received = $data['order']; sort($expected); sort($received);
+            if ($expected !== $received): throw new \DomainException(lang('backend/tasks.messages.foreignStep')); endif;
+            if ($current === $data['order']): return $this->unchangedTransaction(); endif;
+            $this->writeStepOrder($data['uuid'], $data['order']);
+            $this->execute('update tasks set updated_at=? where uuid=?', [date('Y-m-d H:i:s'), $data['uuid']]);
+            $result = $this->finishTask($data['uuid']); $result['message'] = lang('backend/tasks.messages.stepOrderSaved');
+            return $result;
+        } catch (\Throwable $error) { return $this->failTask($error); }
+    }
+
+    /**
+     * Elimina un passo e le sole note associate dopo i controlli di appartenenza e utilizzo.
+     * @param array $data UUID del task, UUID del passo e versione già validati.
+     * @param bool $canComplete Permesso server necessario se la rimozione completa automaticamente il task.
+     * @return array Esito atomico con avanzamento aggiornato; un task senza passi conserva lo stato.
+     */
+    public function deleteStep(array $data, bool $canComplete): array
+    {
+        try {
+            $this->db->transBegin(); $task = $this->lockTask($data['uuid']);
+            $steps = $this->db->query('select * from task_steps where task_uuid=? order by position for update', [$task->uuid])->getResult();
+            if ( ! hash_equals(self::stepsOrderVersion($steps), $data['version'])): throw new \DomainException(lang('backend/tasks.messages.stepsChanged')); endif;
+            $retained = array_values(array_filter($steps, static fn(object $step): bool => $step->uuid !== $data['step_uuid']));
+            if (count($retained) === count($steps)): throw new \DomainException(lang('backend/tasks.messages.foreignStep')); endif;
+            $wouldComplete = $retained !== [] && count(array_filter($retained, static fn(object $step): bool => $step->completed_at !== null)) === count($retained);
+            if ( ! $canComplete && $task->status !== 'completed' && $wouldComplete): throw new \DomainException(lang('backend/tasks.messages.completionForbidden')); endif;
+            $this->execute('delete from notes where step_uuid=?', [$data['step_uuid']]);
+            $this->execute('delete from task_steps where uuid=? and task_uuid=?', [$data['step_uuid'], $task->uuid]);
+            $this->writeStepOrder($task->uuid, array_map(static fn(object $step): string => $step->uuid, $retained));
+            $this->syncProgress($task->uuid, $task->status === 'in_progress');
+            return $this->finishTask($task->uuid);
+        } catch (\Throwable $error) { return $this->failTask($error); }
+    }
+
+    /**
+     * Libera prima le posizioni univoche, poi assegna una sequenza contigua ai soli UUID verificati.
+     * @param string $uuid Task bloccato dalla transazione chiamante.
+     * @param string[] $order Passi appartenenti al task, senza duplicati.
+     * @return void Non apre né chiude la transazione del chiamante.
+     */
+    private function writeStepOrder(string $uuid, array $order): void
+    {
+        $this->execute('update task_steps set position=position+1000 where task_uuid=?', [$uuid]);
+        foreach ($order as $index => $stepUuid):
+            $this->execute('update task_steps set position=? where uuid=? and task_uuid=?', [$index + 1, $stepUuid, $uuid]);
+        endforeach;
+    }
+
     /**
      * @param string $uuid Task.
      * @param string|null $stepUuid Passo oppure null per l'intero task.
@@ -390,9 +581,8 @@ class TasksModel extends BackendModel
                 $this->execute('update tasks set deleted_at=null,restored_at=?,updated_at=? where uuid=?',[$now,$now,$uuid]);
             elseif ($action==='hardDelete'):
                 if ($task->deleted_at===null): throw new \DomainException(lang('backend/tasks.messages.notTrashed')); endif;
-                $refs=$this->db->query('select count(*) as total from operation_runs where task_uuid=? or step_uuid in (select uuid from task_steps where task_uuid=?)',[$uuid,$uuid])->getRow();
-                if ((int)$refs->total>0): throw new \DomainException(lang('backend/tasks.messages.hasReferences')); endif;
                 $this->execute('delete from notes where task_uuid=? or step_uuid in (select uuid from task_steps where task_uuid=?)',[$uuid,$uuid]);
+                if ((int) $task->is_studio === 1): $this->execute("delete from images where entity='tasks' and entity_uuid=?",[$uuid]); endif;
                 $this->clearCurrent($uuid);$this->execute('delete from task_steps where task_uuid=?',[$uuid]);$this->execute('delete from tasks where uuid=?',[$uuid]);
             else: throw new \LogicException('Invalid deletion action.'); endif;
             if ( ! $this->db->transStatus()): throw new \RuntimeException('Task deletion failed.'); endif;
@@ -814,8 +1004,6 @@ class TasksModel extends BackendModel
                 if ($stepsChanged || $task->status !== $data['status']):
                     foreach ($existing as $step):
                         if (isset($retained[$step->uuid])): continue; endif;
-                        $references = $this->db->query('select count(*) as total from operation_runs where step_uuid = ?', [$step->uuid])->getRow();
-                        if ((int) $references->total !== 0): throw new \DomainException(lang('backend/tasks.messages.stepInUse')); endif;
                         $this->execute('delete from notes where step_uuid = ?', [$step->uuid]);
                         $this->execute('delete from task_steps where uuid = ? and task_uuid = ?', [$step->uuid, $uuid]);
                     endforeach;

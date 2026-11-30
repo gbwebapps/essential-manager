@@ -3,9 +3,10 @@
     <?= view(\Modules\Backend\Projects\Config\Views::SECTION_STYLE_PARTIAL, [], ['saveData' => false]); ?>
 <?php endif; ?>
 <?php
-    $isDraft = ($draftMode ?? false) === true;
+    $projectEditDraft = ($action ?? '') === 'edit';
+    $isDraft = ($draftMode ?? false) === true || $projectEditDraft;
     $hasProject = ! empty($project->uuid);
-    $relatedReadOnly = ! $isDraft && ($action ?? '') === 'show';
+    $relatedReadOnly = $hasProject && (($project->deleted_at ?? null) !== null);
     $relatedPanels = [
         'task' => ['permission' => 'tasks_show', 'addPermission' => 'tasks_add', 'items' => $projectTasks ?? []],
         'note' => ['permission' => 'notes_show', 'addPermission' => 'notes_add', 'items' => $projectNotes ?? []],
@@ -20,7 +21,7 @@
 </style>
 <?php foreach ($relatedPanels as $relatedKind => $relatedPanel): ?>
     <?php if ( ! \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin ?? null, $relatedPanel['permission'])): continue; endif; ?>
-    <section class="project-related-panel task-related-panel" data-project-related-panel="<?= $relatedKind; ?>" <?= $isDraft ? 'data-project-draft-panel' : ''; ?> data-read-only="<?= $relatedReadOnly ? 'true' : 'false'; ?>" data-project-uuid="<?= esc($project->uuid ?? '', 'attr'); ?>" data-project-name="<?= esc($project->name ?? '', 'attr'); ?>" data-reload-error="<?= esc(lang('backend/projects.related.reloadError'), 'attr'); ?>">
+    <section class="project-related-panel task-related-panel" data-project-related-panel="<?= $relatedKind; ?>" <?= $isDraft ? 'data-project-draft-panel' : ''; ?> data-related-context="<?= ($action ?? '') === 'show' ? 'show' : 'edit'; ?>" data-read-only="<?= $relatedReadOnly ? 'true' : 'false'; ?>" data-project-uuid="<?= esc($project->uuid ?? '', 'attr'); ?>" data-project-name="<?= esc($project->name ?? '', 'attr'); ?>" data-reload-error="<?= esc(lang('backend/projects.related.reloadError'), 'attr'); ?>">
         <div class="card-header rounded-0 d-flex justify-content-between align-items-center">
             <h2 class="card-title text-start mb-0"><?= ui_text('backend/projects.related.' . $relatedKind . 's', [], false); ?></h2>
             <div class="d-flex flex-wrap gap-1">
@@ -36,10 +37,10 @@
         </div>
         <div class="<?= $isDraft ? 'error_' . ($relatedKind === 'task' ? 'tasks' : 'notes') . ' ' : ''; ?>app-text-danger fw-bold small px-3" data-draft-errors="<?= $relatedKind; ?>" role="status"></div>
         <div id="project-<?= $relatedKind; ?>-items" data-related-items>
-            <?php if ($isDraft): ?>
+            <?php if ($isDraft && ! $projectEditDraft): ?>
                 <p class="small app-text-muted px-3 py-2 mb-0"><?= ui_text('backend/projects.draft.' . ($relatedKind === 'task' ? 'noTasks' : 'noNotes'), [], false); ?></p>
             <?php else: ?>
-            <?= view(\Modules\Backend\Projects\Config\Views::RELATED_ITEMS_PARTIAL, ['relatedKind' => $relatedKind, 'relatedReadOnly' => $relatedReadOnly, 'relatedItems' => $relatedPanel['items'], 'relatedProject' => $project ?? null, 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
+            <?= view(\Modules\Backend\Projects\Config\Views::RELATED_ITEMS_PARTIAL, ['relatedKind' => $relatedKind, 'relatedDraft'=>$projectEditDraft, 'projectEditDraft'=>$projectEditDraft, 'draftSeed'=>$projectEditDraft, 'relatedReadOnly' => $relatedReadOnly, 'relatedItems' => $relatedPanel['items'], 'relatedProject' => $project ?? null, 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
             <?php endif; ?>
         </div>
     </section>

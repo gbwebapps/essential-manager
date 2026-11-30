@@ -85,6 +85,7 @@ return [
         'showSystemDetails' => 'Mostra metadati',
     ],
     'messages' => [
+        'relatedChanged' => 'I dati collegati sono cambiati. Ricarica i dati e riprova.',
         'noDataChanged' => 'Non sono state effettuate modifiche.',
         'validationErrors' => 'Errori di validazione.',
         'invalidData' => 'I dati inviati non sono validi.',

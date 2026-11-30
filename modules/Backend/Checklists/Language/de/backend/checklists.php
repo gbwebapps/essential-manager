@@ -31,7 +31,7 @@ return [
         'name' => 'Name der Checkliste',
         'description' => 'Beschreibung',
         'steps' => 'Schritte',
-        'template' => 'Checklistenvorlage',
+        'template' => 'Checkliste',
         'choose' => 'Checkliste auswählen',
         'createdAt' => 'Hinzugefügt am',
         'updatedAt' => 'Aktualisiert am',

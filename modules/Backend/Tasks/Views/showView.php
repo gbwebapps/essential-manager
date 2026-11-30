@@ -18,4 +18,6 @@
 
     <?= $this->include(\Modules\Backend\Tasks\Config\Views::NOTE_MODAL_PARTIAL); ?>
 
+    <?= view(\Modules\Backend\Tasks\Config\Views::STEP_MODAL_PARTIAL, ['task'=>$task, 'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+
 <?= $this->endSection() ?>

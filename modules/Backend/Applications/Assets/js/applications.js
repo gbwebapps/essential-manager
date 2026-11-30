@@ -9,6 +9,7 @@ import { setControlValue } from '../components/TomSelect.js';
 import { ListManager, AddManager, EditManager, DeleteManager, GeneralDataManager, MetaDataManager } from './modules/Crud.js';
 
 let applicationDraft = null;
+let refreshStepSorters = () => {};
 
 const actions = {
     showAll: function() {
@@ -75,7 +76,13 @@ const actions = {
             refreshSelector: '#edit-refresh',
             containerId: 'edit-applications-container'
         }, {
-            onRefreshAfter: () => markUnsavedClean(document.querySelector('#applications-edit'))
+            onEditBefore: formData => {
+                if (document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true]')) return false;
+                applicationDraft.appendTo(formData);
+            },
+            onRefreshBefore: () => !document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true]'),
+            onRefreshAfter: () => { applicationDraft.hydrate(); markUnsavedClean(document.querySelector('#applications-edit')); },
+            onEditAfter: updateNavigationCounts
         }).init();
         initPanels();
     },
@@ -123,7 +130,7 @@ function initApplicationActions() {
         };
         modal.querySelector('[data-modal-reset]').addEventListener('click', resetForm);
         modal.addEventListener('show.bs.modal', event => {
-            if (form.dataset.saving === 'true') { event.preventDefault(); return; }
+            if (form.dataset.saving === 'true' || EditManager.instances.get('#applications-edit')?.isSubmitting || document.querySelector('[data-owner-step-sort][aria-busy=true]')) { event.preventDefault(); return; }
             taskEditor.cancel();
             const trigger = event.relatedTarget;
             const panel = trigger?.closest('[data-application-related-panel]');
@@ -151,10 +158,15 @@ function initApplicationActions() {
             const draftMode = applicationDraft && modal.dataset.draftMode === 'true';
             const kind = modal.dataset.applicationActionKind;
             const body = new FormData(form);
-            if (kind === 'task') taskEditor.appendTo(body);
+            if (kind === 'task') taskEditor.appendTo(body, action === 'edit');
             if (draftMode) {
-                body.delete('uuid');
-                body.delete('application_uuid');
+                if (action === 'edit') {
+                    body.set('context', 'edit');
+                    if (resetRecord?.version) body.set('version', resetRecord.version);
+                } else {
+                    body.delete('uuid');
+                    body.delete('application_uuid');
+                }
             }
             const applicationUuid = form.elements.namedItem('application_uuid').value;
             const draftId = form.dataset.draftId || '';
@@ -221,7 +233,7 @@ function initRelatedPanels() {
 }
 
 async function reloadRelatedPanel(panel, button) {
-    if (panel.dataset.loading === 'true') return;
+    if (panel.dataset.loading === 'true' || panel.dataset.ownerStepsBusy === 'true') return;
     const container = panel.querySelector('[data-related-items]');
     const kind = panel.dataset.applicationRelatedPanel;
     if ( ! ['task', 'note'].includes(kind)) return;
@@ -233,7 +245,7 @@ async function reloadRelatedPanel(panel, button) {
         if (panel.dataset.applicationUuid) {
             const body = new FormData();
             body.set('uuid', panel.dataset.applicationUuid);
-            body.set('context', panel.dataset.readOnly === 'true' ? 'show' : 'edit');
+            body.set('context', panel.dataset.relatedContext === 'show' ? 'show' : 'edit');
             const response = await apiFetch(urlbase + 'backend/applications/' + (kind === 'task' ? 'getTasks' : 'getNotes'), { method: 'POST', body, loader: button });
             const data = await response.json();
             if (data.result !== true || typeof data.output !== 'string') throw new Error('Invalid related panel response');
@@ -267,6 +279,7 @@ async function replaceRelatedPanel(container, output) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         disposeNoteCollapses(container);
         container.replaceChildren(template.content);
+        refreshStepSorters();
         return;
     }
 
@@ -287,12 +300,14 @@ async function replaceRelatedPanel(container, output) {
     container.getAnimations().forEach(current => current.cancel());
     container.style.height = '';
     container.style.overflow = '';
+    refreshStepSorters();
     if (focusId && document.activeElement === document.body) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
-if (action === 'add') {
+if (['add', 'edit'].includes(action)) {
     applicationDraft = new ApplicationDraft({
         replacePanel: replaceRelatedPanel,
+        isBusy: () => Boolean(EditManager.instances.get('#applications-edit')?.isSubmitting),
         resetModals: () => {
             document.querySelectorAll('[data-application-action-modal]').forEach(modal => {
                 const form = modal.querySelector('form');
@@ -302,6 +317,7 @@ if (action === 'add') {
             });
         }
     });
+    applicationDraft.hydrate();
 }
 
 /** Cancella solo l'elemento del pannello corrente, senza toccare il form principale. */
@@ -311,7 +327,7 @@ document.addEventListener('submit', async event => {
     const panel = form.closest('[data-application-related-panel]');
     if (!panel) return;
     event.preventDefault();
-    if (form.dataset.busy === 'true') return;
+    if (form.dataset.busy === 'true' || panel.dataset.ownerStepsBusy === 'true') return;
     form.dataset.busy = 'true';
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
@@ -334,7 +350,10 @@ document.addEventListener('submit', async event => {
 
 initRelatedPanels();
 initApplicationActions();
-initOwnerStepActions('[data-application-related-panel="task"]', reloadRelatedPanel);
+refreshStepSorters = initOwnerStepActions('[data-application-related-panel="task"]', reloadRelatedPanel, {
+    sorting: true, isBlocked: () => Boolean(EditManager.instances.get('#applications-edit')?.isSubmitting || document.querySelector('[data-application-action-form][data-saving=true]')),
+    stageOrder: (list, rows) => applicationDraft.stageTaskOrder(list, rows)
+});
 
 if (actions[action]) {
     actions[action]();

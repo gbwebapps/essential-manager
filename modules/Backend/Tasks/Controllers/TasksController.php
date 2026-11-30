@@ -83,11 +83,17 @@ class TasksController extends BackendController
             endif;
             if ($context && (($context[0]==='is_studio')!==$this->studioContext || ! $this->contextAccess($context[0]))): return $this->denied(); endif;
             if ( ! $this->referenceAccess($posts)): return $this->denied(); endif;
-            $result=model(TaskModalModel::class)->saveForm($posts,null,$this->currentAdmin->uuid??null,$this->allows('tasks_complete'),$this->notePermissions());
+            $result=$this->taskFormModel()->saveForm($posts,null,$this->currentAdmin->uuid??null,$this->allows('tasks_complete'),$this->notePermissions());
             if ($result['result']): $this->audit('ADD_TASKS',$result['uuid']); endif;
             unset($result['record']);return $this->jsonResponse($this->format($result));
         endif;
         return $this->render($this->taskView('ADD_VIEW'),$this->data);
+    }
+
+    /** @return TaskModalModel Modello del form task; i contesti possono integrare risorse nella stessa transazione. */
+    protected function taskFormModel(): TaskModalModel
+    {
+        return model(TaskModalModel::class);
     }
 
     /**
@@ -106,7 +112,7 @@ class TasksController extends BackendController
                 $this->data['task']=$task;$this->prepareView('edit');return $this->jsonResponse(['result'=>true,'output'=>view(Views::EDIT_PARTIAL,$this->data)]);
             endif;
             if ( ! $this->referenceAccess($posts)): return $this->denied(); endif;
-            $result=model(TaskModalModel::class)->saveForm($posts,$task,$this->currentAdmin->uuid??null,$this->allows('tasks_complete'),$this->notePermissions());
+            $result=$this->taskFormModel()->saveForm($posts,$task,$this->currentAdmin->uuid??null,$this->allows('tasks_complete'),$this->notePermissions());
             if ($result['result']): $this->audit('EDIT_TASKS',$posts['uuid']); endif;
             unset($result['record']);return $this->jsonResponse($this->format($result));
         endif;
@@ -135,7 +141,7 @@ class TasksController extends BackendController
         $posts=$this->request->getPost();$rules=$this->tasksModel->delValidationRules()+['context'=>['rules'=>['required','string','in_list[edit,show]']]];
         if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
         $this->data['task']=$this->taskOr404($posts['uuid']);$this->prepareView($posts['context']);
-        return $this->jsonResponse(['result'=>true,'output'=>view($posts['context']==='edit'?Views::EDIT_GENERAL_DATA_PARTIAL:Views::SHOW_GENERAL_DATA_PARTIAL,$this->data)]);
+        return $this->jsonResponse(['result'=>true,'output'=>view($posts['context']==='edit'?Views::EDIT_GENERAL_DATA_PARTIAL:Views::SHOW_GENERAL_DATA_PARTIAL,$this->data)] + $this->separateStepsOutput());
     }
 
     /**
@@ -147,6 +153,58 @@ class TasksController extends BackendController
         $posts=$this->request->getPost();
         if ( ! $this->validateData($posts,$this->tasksModel->delValidationRules())): return $this->validation('action'); endif;
         $this->data['task']=$this->taskOr404($posts['uuid']);return $this->jsonResponse(['result'=>true,'output'=>view(Views::META_DATA_PARTIAL,$this->data)]);
+    }
+
+    /** @return ResponseInterface Rilegge esclusivamente il pannello Passi del contesto autorizzato, senza modificare dati o altri campi. */
+    public function getSteps(): ResponseInterface
+    {
+        if ( ! $this->readAccess()): return $this->denied(); endif;
+        $posts=$this->request->getPost();
+        if (array_diff(array_keys($posts),['uuid','context'])): return $this->jsonResponse(['result'=>false,'message'=>lang('backend/tasks.messages.invalidData')]); endif;
+        $rules=$this->tasksModel->delValidationRules()+['context'=>['rules'=>['required','string','in_list[edit,show]']]];
+        if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
+        if ($posts['context']==='edit' && ! $this->allows('tasks_edit')): return $this->denied(); endif;
+        $this->data['task']=$this->taskOr404($posts['uuid']);
+        if ($posts['context']==='edit' && ($this->data['task']->deleted_at !== null || $this->data['task']->owner_deleted_at !== null || $this->data['task']->archived_at !== null)): return $this->jsonResponse(['result'=>false,'message'=>lang('backend/tasks.archive.readOnly')]); endif;
+        $this->prepareView($posts['context']);$this->data['editing']=true;
+        $view=$posts['context']==='show'?Views::STEPS_PARTIAL:Views::STEPS_EDITOR_PARTIAL;
+        return $this->jsonResponse(['result'=>true,'output'=>view($view,$this->data,['saveData'=>false])]);
+    }
+
+    /** @return ResponseInterface Crea un passo dal modale nel contesto Tasks oppure Studio autorizzato. */
+    public function addStep(): ResponseInterface { return $this->saveStep(false); }
+
+    /** @return ResponseInterface Aggiorna il testo di un passo dal modale senza alterarne note o completamento. */
+    public function editStep(): ResponseInterface { return $this->saveStep(true); }
+
+    /**
+     * Condivide validazione e risposta fra aggiunta e modifica del passo nei due contesti.
+     * @param bool $editing Azione stabilita dalla rotta, mai dal payload client.
+     * @return ResponseInterface Errori del modale oppure partial aggiornati nella stessa risposta.
+     */
+    private function saveStep(bool $editing): ResponseInterface
+    {
+        if ( ! $this->allows('tasks_edit') || ! $this->readAccess()): return $this->denied(); endif;
+        $posts = $this->request->getPost();
+        if ($failure = $this->prepareAction($posts)): return $failure; endif;
+        $checked = $editing ? $this->tasksModel->validateStepEdit($posts) : $this->tasksModel->validateNewStep($posts);
+        if ( ! $checked['result']): return $this->jsonResponse($this->format($checked, 'modal')); endif;
+        $this->taskOr404($checked['data']['uuid']);
+        $result = $editing ? $this->tasksModel->editStep($checked['data'])
+            : $this->tasksModel->appendStep($checked['data'], (string) $this->currentAdmin->uuid, $this->allows('tasks_complete'));
+        if ($result['result']):
+            $this->audit($editing ? 'EDIT_TASK_STEP' : 'ADD_TASK_STEP', $result['uuid']);
+            $this->data['task'] = $result['record'];
+            $this->prepareView('show');
+            $steps = $result['record']->steps;
+            $step = $editing ? array_values(array_filter($steps, static fn(object $item):bool=>$item->uuid === $checked['data']['step_uuid']))[0] : end($steps);
+            $result['stepRecord'] = ['uuid'=>$step->uuid, 'title'=>$step->title, 'version'=>TasksModel::stepContentVersion($step)];
+            $result['generalOutput'] = view(Views::SHOW_GENERAL_DATA_PARTIAL, $this->data, ['saveData'=>false]);
+            $result += $this->separateStepsOutput();
+            $result['metaOutput'] = view(Views::META_DATA_PARTIAL, $this->data, ['saveData'=>false]);
+        endif;
+        unset($result['record']);
+        return $this->actionResponse($this->format($result, 'modal'));
     }
 
     /**
@@ -194,15 +252,23 @@ class TasksController extends BackendController
     }
 
     /**
-     * Ricarica separatamente le note del task e quelle di ciascun passo, senza toccare il form Edit.
+     * Rilegge note autorizzate: dati versionati per le bozze Edit, partial in lettura per Show.
      * @return ResponseInterface Partial delle note raggruppati per proprietario reale.
      */
     public function getNotes(): ResponseInterface
     {
         if ( ! $this->readAccess() || ! $this->allows('notes_show')): return $this->denied(); endif;
         $posts=$this->request->getPost();
-        if ( ! $this->validateData($posts,$this->tasksModel->delValidationRules())): return $this->validation('action'); endif;
-        $this->data['task']=$this->taskOr404($posts['uuid']); $this->prepareView('show');
+        $rules=$this->tasksModel->delValidationRules()+['context'=>['rules'=>['if_exist','required','string','in_list[edit,show]']]];
+        if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
+        $this->data['task']=$this->taskOr404($posts['uuid']);
+        if (($posts['context'] ?? 'show') === 'edit'):
+            $task = $this->data['task'];
+            if ( ! $this->allows('tasks_edit') || $task->deleted_at !== null || $task->owner_deleted_at !== null || $task->archived_at !== null): return $this->denied(); endif;
+            [$column, $ownerUuid] = TasksModel::ownerContext($task);
+            return $this->jsonResponse(['result'=>true, 'record'=>model(TaskModalModel::class)->getModal($task->uuid, $column, $ownerUuid, true)]);
+        endif;
+        $this->prepareView('show');
         $noteData = ['task'=>$this->data['task'], 'currentAdmin'=>$this->currentAdmin, 'taskNotes'=>$this->data['taskNotes'], 'notesForStep'=>false];
         // Il renderer conserva i dati per impostazione predefinita: ogni partial riceve il proprio contesto esplicito.
         $output = view(Views::NOTES_PARTIAL, $noteData, ['saveData'=>false]);
@@ -254,6 +320,42 @@ class TasksController extends BackendController
         return $this->actionResponse($result);
     }
 
+    /** @return ResponseInterface Salva immediatamente l'ordine dei passi autorizzati nella vista Show. */
+    public function reorderSteps(): ResponseInterface { return $this->stepMutation(true); }
+
+    /** @return ResponseInterface Elimina definitivamente un passo autorizzato e le sue note. */
+    public function deleteStep(): ResponseInterface { return $this->stepMutation(false); }
+
+    /**
+     * Condivide validazione, permessi, audit e partial aggiornati tra i due contesti Tasks e Studio.
+     * @param bool $reorder Azione determinata dalla rotta, mai dal payload client.
+     * @return ResponseInterface Unica risposta con scheda e metadati aggiornati o errore dettagliato.
+     */
+    private function stepMutation(bool $reorder): ResponseInterface
+    {
+        if ( ! $this->allows('tasks_edit') || ! $this->readAccess()): return $this->denied(); endif;
+        $posts = $this->request->getPost();
+        if ($failure = $this->prepareAction($posts)): return $failure; endif;
+        $checked = $this->tasksModel->validateStepMutation($posts, $reorder);
+        if ( ! $checked['result']): return $this->jsonResponse($this->format($checked, 'action')); endif;
+        $this->taskOr404($checked['data']['uuid']);
+        $result = $reorder ? $this->tasksModel->reorderSteps($checked['data']) : $this->tasksModel->deleteStep($checked['data'], $this->allows('tasks_complete'));
+        if ($result['result']):
+            $this->audit($reorder ? 'REORDER_TASK_STEPS' : 'DELETE_TASK_STEP', $checked['data']['uuid']);
+            $this->data['task'] = $result['record'];
+            if ($reorder):
+                $result['version'] = TasksModel::stepsOrderVersion($result['record']->steps);
+            else:
+                $this->prepareView('show');
+                $result['generalOutput'] = view(Views::SHOW_GENERAL_DATA_PARTIAL, $this->data, ['saveData'=>false]);
+                $result += $this->separateStepsOutput();
+            endif;
+            $result['metaOutput'] = view(Views::META_DATA_PARTIAL, $this->data, ['saveData'=>false]);
+        endif;
+        unset($result['record']);
+        return $this->actionResponse($result);
+    }
+
     /** @return ResponseInterface Archivia un task autorizzato, anche non completato. */
     public function archive(): ResponseInterface { return $this->archiveAction(true); }
     /** @return ResponseInterface Recupera il task conservandone stato e contenuti. */
@@ -294,7 +396,10 @@ class TasksController extends BackendController
         $posts=$this->request->getPost();
         if ( ! $this->validateData($posts,$this->tasksModel->delValidationRules())): return $this->validation('action'); endif;
         $this->taskOr404($posts['uuid']);$result=$this->tasksModel->changeDeletion($posts['uuid'],$action);
-        if ($result['result']): $this->audit(strtoupper($action).'_TASKS',$posts['uuid']); endif;
+        if ($result['result']):
+            if ($this->studioContext && $action === 'hardDelete'): \Modules\Backend\Studio\Models\StudioTaskImagesModel::removeTaskFiles($posts['uuid']); endif;
+            $this->audit(strtoupper($action).'_TASKS',$posts['uuid']);
+        endif;
         return $this->jsonResponse($result);
     }
 
@@ -332,10 +437,14 @@ class TasksController extends BackendController
         return $this->jsonResponse($result);
     }
 
-    /**
-     * @param string $action Vista.
-     * @return void Prepara dati reali e capacità dei contesti.
-     */
+    /** @return array Passi aggiornati nella stessa risposta, separati dalle immagini persistenti dello Show Studio. */
+    private function separateStepsOutput(): array
+    {
+        return ($this->data['separateTaskSteps'] ?? false)
+            ? ['stepsOutput'=>view(Views::STEPS_PARTIAL, $this->data, ['saveData'=>false])] : [];
+    }
+
+    /** @param string $action Vista richiesta. @return void Prepara dati e permessi. */
     private function prepareView(string $action): void
     {
         $this->data['navigationCounts']=\Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin);
@@ -346,10 +455,14 @@ class TasksController extends BackendController
         $task=$this->data['task']??null;$this->data['uuid']=$task->uuid??null;
         $isStudio=$this->studioContext;
         $this->data['studioTaskContext']=$isStudio;
+        $this->data['separateTaskSteps']=$isStudio && $action === 'show';
         $this->data['navigationSection']=$isStudio?'studio':'tasks';
         $this->tasksClass->setStudioContext($isStudio);
         $this->data['ownerOptions']=$this->tasksModel->ownerOptions($this->projectAccess(),$this->applicationAccess());
         $this->data['taskNotes']=[]; $this->data['stepNotes']=[];
+        if ($isStudio && in_array($action, ['edit','show'], true) && $task):
+            $this->data['taskImages'] = model(\App\Models\Backend\Components\GalleryOneModel::class)->getImages(['entity'=>'tasks','uuid'=>$task->uuid]);
+        endif;
         if ($task && $this->allows('notes_show')):
             foreach ($this->notesModel->getTaskNotes($task->uuid) as $note):
                 if ($note->step_uuid !== null): $this->data['stepNotes'][$note->step_uuid][]=$note;

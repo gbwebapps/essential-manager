@@ -1,1 +1,1 @@
-<?= $this->include(\Modules\Backend\Tasks\Config\Views::FORM_PARTIAL); ?>
+<?= $this->include(\Modules\Backend\Tasks\Config\Views::GENERAL_FIELDS_PARTIAL); ?>

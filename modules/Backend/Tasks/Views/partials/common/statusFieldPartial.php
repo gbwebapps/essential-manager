@@ -10,7 +10,7 @@
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="fw-bold py-1" data-modal-status-display hidden>
+        <div class="form-control-plaintext fw-bold" data-modal-status-display hidden>
             <?php foreach (['todo', 'in_progress', 'completed'] as $status): ?>
                 <span data-modal-status-value="<?= $status; ?>" hidden><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => (object) ['status' => $status]], ['saveData' => false]); ?></span>
             <?php endforeach; ?>
@@ -18,10 +18,10 @@
         <div class="error_status app-text-danger fw-bold small pt-1" data-work-field-error="status" aria-live="polite">&nbsp;</div>
     </div>
 <?php else: ?>
-<div class="<?= $editing ? 'mb-0' : 'mb-2'; ?>">
+<div class="mb-2">
     <label for="status" class="form-label"><i class="fa-solid fa-circle-half-stroke fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.status', [], false); ?></label>
     <?php if ($editing): ?>
-        <div class="fw-bold py-1"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task, 'currentTask' => $currentTask ?? null], ['saveData' => false]); ?></div>
+        <div class="form-control-plaintext fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task, 'currentTask' => $currentTask ?? null], ['saveData' => false]); ?></div>
         <input type="hidden" name="status" value="<?= esc($task->status, 'attr'); ?>">
     <?php else: ?>
         <select name="status" id="status" class="form-select">

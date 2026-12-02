@@ -7,6 +7,7 @@ use CodeIgniter\Config\BaseConfig;
 /** Percorsi delle viste CRUD e dei partial condivisi del modulo Tasks. */
 class Views extends BaseConfig
 {
+    public const ATTACHMENTS_META_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\attachmentsMetaPartial';
     public const SHOW_ALL_VIEW = 'Modules\\Backend\\Tasks\\Views\\showAllView';
     public const ADD_VIEW = 'Modules\\Backend\\Tasks\\Views\\addView';
     public const EDIT_VIEW = 'Modules\\Backend\\Tasks\\Views\\editView';
@@ -26,6 +27,7 @@ class Views extends BaseConfig
     public const EDITOR_ACTIONS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\editorActionsPartial';
     public const BODY_STYLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\bodyStylePartial';
     public const DRAFT_ACTIONS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\draftActionsPartial';
+    public const GENERAL_FIELDS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\generalFieldsPartial';
     public const FORM_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\taskFormPartial';
     public const STEP_DRAG_HANDLE_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\stepDragHandlePartial';
     public const EDITOR_SECTIONS_PARTIAL = 'Modules\\Backend\\Tasks\\Views\\partials\\common\\editorSectionsPartial';

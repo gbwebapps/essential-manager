@@ -4,12 +4,14 @@ import { apiFetch, urlbase, askConfirm, markUnsavedClean, setUnsavedExternalStat
 
 /** Bozza privata della pagina: nessuna sessione, storage o scrittura sul database. */
 export class OwnerDraft {
-    constructor({ module, replacePanel, resetModals, isBusy = () => false }) {
+    constructor({ module, replacePanel, resetModals, isBusy = () => false, hasExternalChanges = () => false, onStateChange = () => {} }) {
         const owners = { projects: 'project', applications: 'application' };
         if (!Object.hasOwn(owners, module)) throw new Error('Unsupported draft owner');
         this.module = module;
         this.owner = owners[module];
         this.isBusy = isBusy;
+        this.hasExternalChanges = hasExternalChanges;
+        this.onStateChange = onStateChange;
         this.replacePanel = replacePanel;
         this.resetModals = resetModals;
         this.items = { task: [], note: [] };
@@ -214,7 +216,8 @@ export class OwnerDraft {
             return this.items[kind].some(item => !originals.has(item.uuid) || this.comparable(kind, item) !== this.comparable(kind, originals.get(item.uuid)))
                 || [...originals.keys()].some(uuid => !this.items[kind].some(item => item.uuid === uuid));
         }) : this.items.task.length > 0 || this.items.note.length > 0;
-        setUnsavedExternalState(this.form, changed);
+        setUnsavedExternalState(this.form, changed || this.hasExternalChanges());
+        this.onStateChange();
     }
 
     /** L'unico invio comprende entità proprietaria, task, passi e note; gli ID locali non vengono inviati. */
@@ -255,6 +258,7 @@ export class OwnerDraft {
             const holder = document.createElement('div');
             holder.append(this.buildItems(kind));
             await this.replacePanel(container, holder.innerHTML);
+            this.onStateChange();
         }).catch(() => {
             if (generation === this.generation && this.root?.isConnected) showAlert('danger', this.text('reloadError'));
         });

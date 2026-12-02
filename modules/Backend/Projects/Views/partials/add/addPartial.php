@@ -7,7 +7,7 @@
                     <div class="card-header">
                         <h2 class="card-title text-center text-lg-start mb-0"><?= ui_text('backend/projects.panels.generalData', [], false); ?></h2>
                     </div>
-                    <div class="card-body pb-0">
+                    <div class="card-body">
                         <div class="row">
                             <div class="col-12 col-lg-6">
                                 <div class="mb-2">
@@ -59,7 +59,7 @@
                                 </div>
                             </div>
                             <div class="col-12 ">
-                                <div class="mb-2">
+                                <div class="mb-0" data-manager-description-field>
                                     <label for="description" class="form-label"><i class="fa-solid fa-circle-arrow-down"></i><?= ui_text('backend/projects.labels.description', [], false); ?></label>
                                     <textarea <?= ui_binding('backend/projects.placeholders.description', 'placeholder', [], true); ?> name="description" id="description" rows="5" class="form-control" placeholder="<?= esc(lang('backend/projects.placeholders.description'), 'attr'); ?>"></textarea>
                                     <div class="error_description app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div>
@@ -68,6 +68,7 @@
                         </div>
                     </div>
                 </div>
+                <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'projects','imageOwner'=>$project ?? null,'editing'=>false,'standalone'=>false,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
             </form>
 
             <?= $this->include(\Modules\Backend\Projects\Config\Views::DRAFT_PANELS_PARTIAL); ?>

@@ -250,9 +250,23 @@ class ChecklistsController extends BackendController
         return $this->jsonResponse(['result' => true, 'steps' => array_map(static fn(object $step): array => ['title' => $step->title], $record['row']->steps)]);
     }
 
-    /**
-     * @return ResponseInterface Pannello generale, dopo validazione di UUID e contesto.
-     */
+    /** @return ResponseInterface Passi della checklist, con il permesso del contesto esplicito. */
+    public function getSteps(): ResponseInterface
+    {
+        $posts = $this->request->getPost();
+        $rules = $this->checklistsModel->delValidationRules()
+            + ['context' => ['rules' => ['required', 'string', 'in_list[edit,show]']]];
+        if (array_diff(array_keys($posts), ['uuid', 'context'])):
+            return $this->jsonResponse(['result' => false, 'message' => lang('backend/checklists.messages.invalidData')]);
+        endif;
+        if ( ! $this->validateData($posts, $rules)): return $this->validationResponse('action'); endif;
+        if ( ! $this->allows($posts['context'] === 'edit' ? 'checklists_edit' : 'checklists_show')): return $this->forbidden(); endif;
+        $this->data['checklist'] = $this->checklistOr404($posts['uuid']);
+        $view = $posts['context'] === 'edit' ? Views::STEPS_EDITOR_PARTIAL : Views::SHOW_STEPS_PARTIAL;
+        return $this->jsonResponse(['result' => true, 'output' => view($view, $this->data, ['saveData' => false])]);
+    }
+
+    /** @return ResponseInterface Solo il pannello generale, dopo validazione di UUID e contesto. */
     public function getGeneralData(): ResponseInterface
     {
         $posts = $this->request->getPost();

@@ -7,12 +7,12 @@
 <article class="card studio-panel studio-task-panel <?= ($currentTask->uuid ?? null) === $studioTask->uuid ? 'studio-current-task' : ''; ?>" data-studio-task="<?= esc($studioTask->uuid, 'attr'); ?>" data-task-title="<?= esc($studioTask->title, 'attr'); ?>">
     <div class="card-header studio-panel-heading">
         <button type="button" class="studio-task-toggle" data-studio-toggle <?= ! $canReadTaskDetails ? 'disabled' : ''; ?> aria-expanded="<?= $expanded ? 'true' : 'false'; ?>" aria-controls="<?= esc($panelId, 'attr'); ?>">
+            <?= view(\Modules\Backend\Template\Config\Views::LIST_COVER_PARTIAL, ['imageRecord'=>$studioTask], ['saveData'=>false]); ?>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             <span class="studio-task-heading-text"><span class="studio-task-title fw-bold"><?= esc(mb_strlen($studioTask->title) > 50 ? mb_substr($studioTask->title, 0, 49) . '…' : $studioTask->title); ?></span><span class="studio-task-meta">
                 <?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $studioTask, 'currentTask' => $currentTask ?? null], ['saveData' => false]); ?>
                 <?= view(\Modules\Backend\Tasks\Config\Views::PROGRESS_PARTIAL, ['completedSteps' => $studioTask->completed_count, 'totalSteps' => $studioTask->step_count], ['saveData' => false]); ?>
-                <?php if ($canReadNotes): ?><span><span class="badge task-notes-count"><?= (int) $studioTask->note_count; ?></span> <?= ui_text('backend/studio.notes', [], false); ?></span><?php endif; ?>
-                <time datetime="<?= esc($studioTask->created_at, 'attr'); ?>"><?= esc(date('d/m/Y H:i', strtotime($studioTask->created_at))); ?></time>
+                <?= view(\Modules\Backend\Tasks\Config\Views::ATTACHMENTS_META_PARTIAL, ['noteCount'=>$studioTask->note_count,'imageCount'=>$studioTask->image_count ?? 0,'createdAt'=>$studioTask->created_at,'showNotes'=>$canReadNotes], ['saveData'=>false]); ?>
             </span></span>
         </button>
         <div class="studio-panel-actions">

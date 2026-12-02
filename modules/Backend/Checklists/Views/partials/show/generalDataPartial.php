@@ -13,8 +13,5 @@
             </ul>
         </div>
     <?php endif; ?>
-    <div class="mb-2 fw-bold"><?= ui_text('backend/checklists.labels.steps', [], false); ?></div>
-    <ol class="mb-0 ps-4">
-        <?php foreach ($checklist->steps as $step): ?><li class="py-1 text-break"><?= esc($step->title); ?></li><?php endforeach; ?>
-    </ol>
+
 </div>

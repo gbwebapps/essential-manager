@@ -17,6 +17,9 @@ use Psr\Log\LoggerInterface;
 /** Gestisce progetti reali, bozza iniziale e modali dei dati collegati. */
 class ProjectsController extends BackendController
 {
+    use \Modules\Backend\Template\Controllers\OwnerTaskImages;
+    use \Modules\Backend\Template\Controllers\OwnerTaskActions;
+
     protected ProjectsModel $projectsModel;
     protected ProjectsClass $projectsClass;
     protected TasksModel $tasksModel;
@@ -39,6 +42,22 @@ class ProjectsController extends BackendController
         $this->tasksModel = model(TasksModel::class);
         $this->notesModel = model(NotesModel::class);
         $this->projectsClass = new ProjectsClass();
+    }
+
+    /** @return \Modules\Backend\Projects\Models\ProjectsImagesModel File della sola richiesta, con chiavi anteprima conservate. */
+    private function imageFormModel(): \Modules\Backend\Projects\Models\ProjectsImagesModel
+    {
+        return model(\Modules\Backend\Projects\Models\ProjectsImagesModel::class)->withImages($this->request->getFileMultiple('images') ?? [])->withTaskImages($this->request->getFiles()['task_images'] ?? []);
+    }
+
+    /** @return ResponseInterface Salvataggio autonomo immagini dello Show, con permessi e validazioni native. */
+    public function saveImages(): ResponseInterface
+    {
+        if (! $this->request->isAJAX() || ! $this->request->is('post')): return $this->jsonResponse(['result'=>false])->setStatusCode(400); endif;
+        if (! $this->allows('projects_edit')): return $this->forbidden(); endif;
+        return $this->jsonResponse(model(\Modules\Backend\Template\Models\OwnerImagesModel::class)->saveStandalone(
+            'projects', $this->request->getPost(), $this->request->getFileMultiple('images') ?? [], $this->currentAdmin
+        ));
     }
 
     /**
@@ -94,7 +113,7 @@ class ProjectsController extends BackendController
                     if (is_array($task) && ($task['status'] ?? null) === 'completed'): return $this->forbidden(); endif;
                 endforeach;
             endif;
-            $result = $this->projectsModel->add($posts, $this->currentAdmin->uuid ?? null, $this->taskNotePermissions());
+            $result = $this->imageFormModel()->add($posts, $this->currentAdmin->uuid ?? null, $this->taskNotePermissions());
             if ($result['result']): $this->audit('ADD_PROJECTS', $result['uuid'], $result['row']->name); endif;
             unset($result['row']);
             if ($result['result']): $result['navigationCounts'] = \Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin); endif;
@@ -121,7 +140,7 @@ class ProjectsController extends BackendController
                 $this->prepareView('edit');
                 return $this->jsonResponse(['result' => true, 'output' => view(Views::EDIT_PARTIAL, $this->data)]);
             endif;
-            $result = model(\Modules\Backend\Projects\Models\ProjectsDraftModel::class)->saveEditor($posts, $this->currentAdmin->uuid ?? null, $this->draftPermissions());
+            $result = $this->imageFormModel()->saveEditor($posts, $this->currentAdmin->uuid ?? null, $this->draftPermissions());
             if ($result['result']): $this->audit('EDIT_APPLICATIONS', $posts['uuid'], $result['row']->name); endif;
             foreach ($result['relatedAudits'] ?? [] as $entry): $this->audit($entry['action'], $entry['uuid'], $entry['name'], $entry['section']); endforeach;
             unset($result['row'], $result['relatedAudits']);
@@ -232,7 +251,7 @@ class ProjectsController extends BackendController
             return $this->jsonResponse(['result' => false, 'message' => lang('backend/tasks.messages.invalidData')]);
         endif;
         $record = model(\Modules\Backend\Tasks\Models\TaskModalModel::class)->getModal($posts['uuid'], 'project_uuid', $posts['project_uuid'], $this->allows('notes_show'));
-        return $this->jsonResponse($record ? ['result' => true, 'record' => $record] : ['result' => false, 'message' => lang('backend/tasks.messages.notFound')]);
+        return $this->jsonResponse($record ? ['result' => true, 'record' => $this->withTaskGallery($record)] : ['result' => false, 'message' => lang('backend/tasks.messages.notFound')]);
     }
 
     /** @return array<string, bool> Permessi delle note stabiliti dall'identità autenticata. */
@@ -274,7 +293,7 @@ class ProjectsController extends BackendController
         $project = $this->projectOr404($posts['uuid']);
         if ($project->deleted_at !== null): return $this->jsonResponse(['result' => false, 'message' => lang('backend/projects.messages.cannotModifyDeleted')]); endif;
         return $this->jsonResponse(['result' => true, 'output' => view(Views::RELATED_ITEMS_PARTIAL, [
-            'relatedKind' => $kind,
+            'relatedKind' => $kind, 'currentTaskUuid' => $this->ownerCurrentTaskUuid(),
             'relatedReadOnly' => $project->deleted_at !== null,
             'relatedItems' => $kind === 'task' ? $this->tasksModel->getForProject($project->uuid, $this->allows('notes_show')) : $this->notesModel->getForProject($project->uuid),
             'relatedProject' => $project,
@@ -322,7 +341,7 @@ class ProjectsController extends BackendController
                 'relatedProject'=>null, 'currentAdmin'=>$this->currentAdmin,
             ], ['saveData'=>false]);
         endif;
-        return $this->jsonResponse($this->withValidationMessage($result, 'modal'));
+        return $this->jsonResponse($this->withValidationMessage($this->withTaskImageErrors($result, $kind), 'modal'));
     }
 
     /** @return array Permessi distinti applicati a tutte le operazioni atomiche della bozza. */
@@ -352,13 +371,13 @@ class ProjectsController extends BackendController
         $result=model(\Modules\Backend\Projects\Models\ProjectsDraftModel::class)->validateOperation($operation,$kind,$owner,$this->draftPermissions());
         if ($result['result']):
             $result['previewOutput']=view(Views::RELATED_ITEMS_PARTIAL,[
-                'relatedKind'=>$kind,'relatedDraft'=>true,'projectEditDraft'=>true,'relatedReadOnly'=>false,
+                'currentTaskUuid'=>$this->ownerCurrentTaskUuid(),'relatedKind'=>$kind,'relatedDraft'=>true,'projectEditDraft'=>true,'relatedReadOnly'=>false,
                 'relatedItems'=>[\Modules\Backend\Tasks\Libraries\TasksClass::draftRecord($result['data'],$kind)],
                 'relatedProject'=>$project,'currentAdmin'=>$this->currentAdmin,
             ],['saveData'=>false]);
         endif;
         unset($result['posts'],$result['operation']);
-        return $this->jsonResponse($this->withValidationMessage($result,'modal'));
+        return $this->jsonResponse($this->withValidationMessage($this->withTaskImageErrors($result, $kind),'modal'));
     }
 
     /**
@@ -378,9 +397,10 @@ class ProjectsController extends BackendController
         $projectUuid = $posts['project_uuid'];
         unset($posts['project_uuid']);
         $result = $kind === 'task'
-            ? model(\Modules\Backend\Tasks\Models\TaskModalModel::class)->saveModal($posts, 'project_uuid', $projectUuid, $this->currentAdmin->uuid ?? null, $this->allows('tasks_complete'), $this->taskNotePermissions())
+            ? $this->saveTaskWithImages($posts, $projectUuid)
             : $this->notesModel->saveForProject($posts, $projectUuid, $this->currentAdmin->uuid ?? null);
         if ($result['result']): $this->audit(($editing ? 'EDIT_' : 'ADD_') . strtoupper($module), $result['record']->uuid, $kind === 'task' ? $result['record']->title : lang('backend/projects.related.notes'), $module); endif;
+        if ($kind === 'task' && $result['result']): $result['record'] = $this->withTaskGallery($result['record']); endif;
         if ($result['result']): $result['navigationCounts'] = \Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin); endif;
         return $this->jsonResponse($this->withValidationMessage($result, 'modal'));
     }
@@ -429,7 +449,8 @@ class ProjectsController extends BackendController
         if ( ! $this->allows($method === 'restoreDelete' ? 'projects_restore' : 'projects_delete')): return $this->forbidden(); endif;
         $posts = $this->request->getPost();
         if ( ! $this->validateData($posts, $this->projectsModel->delValidationRules())): return $this->validationResponse('action'); endif;
-        $result = $this->projectsModel->{$method}($posts);
+        $model = $method === 'hardDelete' ? model(\Modules\Backend\Projects\Models\ProjectsImagesModel::class) : $this->projectsModel;
+        $result = $model->{$method}($posts);
         if ($result['result']): $this->audit(strtoupper($method) . '_PROJECTS', $result['uuid'], $result['name']); endif;
         return $this->jsonResponse($result);
     }
@@ -443,11 +464,13 @@ class ProjectsController extends BackendController
     {
         $this->data['action'] = $action;
         $this->data['draftMode'] = $action === 'add';
+        $this->data['currentTaskUuid'] = in_array($action, ['edit','show'], true) ? $this->ownerCurrentTaskUuid() : null;
         $this->data['title'] = lang('backend/projects.titles.' . $action);
         $this->data['icon'] = '<i class="fa-solid fa-folder-open"></i>';
         $this->data['options'] = '';
         $project = $this->data['project'] ?? null;
         $this->data['uuid'] = $project->uuid ?? null;
+        $this->data['ownerImages'] = $project && in_array($action, ['edit','show'], true) ? model(\App\Models\Backend\Components\GalleryOneModel::class)->getImages(['entity'=>'projects','uuid'=>$project->uuid]) : [];
         $this->data['parentProjectOptions'] = $this->projectsModel->getParentOptions($project->uuid ?? null);
         $this->data['navigationCounts'] = \Modules\Backend\Template\Libraries\NavigationClass::counts($this->currentAdmin);
         $this->data['projectApplications'] = $project && $this->allows('applications_show_all') ? model(\Modules\Backend\Applications\Models\ApplicationsModel::class)->getForProject($project->uuid) : [];
@@ -523,6 +546,7 @@ class ProjectsController extends BackendController
         if ($context === 'form'):
             $fields = [];
             foreach ($result['errors'] as $field => $error):
+                if (str_starts_with((string) $field, 'images.')): $fields[$field] = $error; continue; endif;
                 $parts = explode('.', (string) $field);
                 $key = in_array($parts[0], ['searchFields', 'searchDates'], true) ? ($parts[1] ?? 'payload') : $parts[0];
                 $fields[$key] = isset($fields[$key]) ? $fields[$key] . ' ' . $error : $error;

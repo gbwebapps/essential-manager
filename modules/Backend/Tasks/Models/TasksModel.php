@@ -18,6 +18,14 @@ class TasksModel extends BackendModel
     protected array $addAllowedFields = ['title', 'description', 'status', 'steps'];
     protected array $editAllowedFields = ['uuid', 'title', 'description', 'status', 'steps'];
 
+    /** @param array $posts Filtri gia validati. @return array Pagina nativa arricchita con una sola lettura delle cover. */
+    public function getData(array $posts): array
+    {
+        $result = parent::getData($posts);
+        if ($result['result']): \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db); endif;
+        return $result;
+    }
+
     /**
      * Restituisce le regole di tutti i campi scalari del task.
      * @return array<string, array> Regole native di CodeIgniter.
@@ -534,9 +542,11 @@ class TasksModel extends BackendModel
      * Archivia o recupera un task senza alterare stato, passi o note.
      * @param string $uuid UUID già validato e autorizzato dal controller.
      * @param bool $archive True per archiviare; false per recuperare il task.
+     * @param array $expectedOwner Contesto server opzionale per i pannelli proprietari.
+     * @param string|null $expectedVersion Versione del task letta dal pannello proprietario.
      * @return array Esito atomico; tutte le selezioni correnti del task archiviato vengono liberate.
      */
-    public function changeArchive(string $uuid, bool $archive): array
+    public function changeArchive(string $uuid, bool $archive, array $expectedOwner = [], ?string $expectedVersion = null): array
     {
         try {
             $this->db->transBegin();
@@ -546,6 +556,7 @@ class TasksModel extends BackendModel
             $this->lockOwner($column, $ownerUuid);
             $task = $this->lockTask($uuid, false);
             if ($task->deleted_at !== null): throw new \DomainException(lang('backend/tasks.messages.contextInactive')); endif;
+            $this->assertOwnerAction($task, $expectedOwner, $expectedVersion);
             if (($task->archived_at !== null) === $archive): return $this->unchangedTransaction(); endif;
             $now = date('Y-m-d H:i:s');
             $this->execute('update tasks set archived_at=?,updated_at=? where uuid=?', [$archive ? $now : null, $now, $uuid]);
@@ -582,11 +593,12 @@ class TasksModel extends BackendModel
             elseif ($action==='hardDelete'):
                 if ($task->deleted_at===null): throw new \DomainException(lang('backend/tasks.messages.notTrashed')); endif;
                 $this->execute('delete from notes where task_uuid=? or step_uuid in (select uuid from task_steps where task_uuid=?)',[$uuid,$uuid]);
-                if ((int) $task->is_studio === 1): $this->execute("delete from images where entity='tasks' and entity_uuid=?",[$uuid]); endif;
+                $this->execute("delete from images where entity='tasks' and entity_uuid=?",[$uuid]);
                 $this->clearCurrent($uuid);$this->execute('delete from task_steps where task_uuid=?',[$uuid]);$this->execute('delete from tasks where uuid=?',[$uuid]);
             else: throw new \LogicException('Invalid deletion action.'); endif;
             if ( ! $this->db->transStatus()): throw new \RuntimeException('Task deletion failed.'); endif;
-            $this->db->transCommit();return ['result'=>true,'uuid'=>$uuid,'action'=>$action,'message'=>lang('backend/tasks.messages.'.$action.'Success')];
+            if (! $this->db->transCommit()): throw new \RuntimeException('Task deletion commit failed.'); endif;
+            return ['result'=>true,'uuid'=>$uuid,'action'=>$action,'message'=>lang('backend/tasks.messages.'.$action.'Success')];
         } catch (\Throwable $error) { return $this->failTask($error); }
     }
 
@@ -603,18 +615,49 @@ class TasksModel extends BackendModel
         return $row;
     }
 
+    /** @param object $task Record e passi persistiti. @return string Versione condivisa tra bozze e azioni operative. */
+    public static function taskVersion(object $task): string
+    {
+        $steps = array_map(static fn (object $step): array => [
+            $step->uuid, $step->title, (bool) ($step->completed ?? false),
+        ], $task->steps);
+        return hash('sha256', json_encode([
+            $task->uuid, $task->title, $task->description ?? '', $task->status, $task->updated_at ?? null, $steps,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Verifica appartenenza e versione sotto il lock usato dalla transizione ordinaria.
+     * @param object $task Task bloccato, mai ricavato dai campi del form.
+     * @param array $owner Coppia colonna/UUID fissata dal controller oppure vuota per le azioni globali.
+     * @param string|null $version Versione richiesta dalle sole azioni nei pannelli del proprietario.
+     * @return void Rifiuta contesti estranei e dati concorrenti prima di ogni scrittura.
+     */
+    private function assertOwnerAction(object $task, array $owner, ?string $version): void
+    {
+        if ($owner === []): return; endif;
+        if (self::ownerContext($task) !== $owner): throw new \DomainException(lang('backend/tasks.messages.notFound')); endif;
+        $task->steps = $this->getSteps($task->uuid);
+        if ($version === null || ! hash_equals(self::taskVersion($task), $version)):
+            throw new \DomainException(lang('backend/tasks.messages.taskChanged'));
+        endif;
+    }
+
     /**
      * Seleziona il task corrente senza modificare il corrente dell'altro contesto.
      * @param string $uuid Task validato e autorizzato dal controller.
      * @param string $adminUuid Amministratore autenticato.
      * @param bool $studio Contesto imposto dal controller, non dal form.
+     * @param array $expectedOwner Contesto server opzionale per i pannelli proprietari.
+     * @param string|null $expectedVersion Versione del task letta dal pannello proprietario.
      * @return array Esito atomico con record e UUID, oppure nessun cambiamento.
      */
-    public function setCurrent(string $uuid, string $adminUuid, bool $studio = false): array
+    public function setCurrent(string $uuid, string $adminUuid, bool $studio = false, array $expectedOwner = [], ?string $expectedVersion = null): array
     {
         try {
             $this->db->transBegin();
             $task=$this->lockTask($uuid);
+            $this->assertOwnerAction($task, $expectedOwner, $expectedVersion);
             if ((int)$task->is_studio !== (int)$studio): throw new \DomainException(lang('backend/tasks.messages.forbidden')); endif;
             if ($task->status==='completed'): throw new \DomainException(lang('backend/tasks.messages.currentCompleted')); endif;
             if ( ! $this->db->query('select uuid from admins where uuid=? for update',[$adminUuid])->getRow()): throw new \DomainException(lang('backend/tasks.messages.forbidden')); endif;
@@ -696,7 +739,7 @@ class TasksModel extends BackendModel
      * @param string $uuid Proprietario.
      * @return void Richiede contesto e progetto padre attivi sotto lock.
      */
-    private function lockOwner(string $column, string $uuid): void
+    protected function lockOwner(string $column, string $uuid): void
     {
         $table=$this->ownerTable($column);
         if ($column==='is_studio'):
@@ -797,7 +840,9 @@ class TasksModel extends BackendModel
      */
     public function getForProject(string $projectUuid, bool $withNotes = false): array
     {
-        return $this->getForContext('project_uuid', $projectUuid, $withNotes);
+        $records = $this->getForContext('project_uuid', $projectUuid, $withNotes);
+        \Modules\Backend\Template\Libraries\ListImages::attach($records, $this->db);
+        return $records;
     }
 
     /**
@@ -808,7 +853,9 @@ class TasksModel extends BackendModel
      */
     public function getForApplication(string $applicationUuid, bool $withNotes = false): array
     {
-        return $this->getForContext('application_uuid', $applicationUuid, $withNotes);
+        $records = $this->getForContext('application_uuid', $applicationUuid, $withNotes);
+        \Modules\Backend\Template\Libraries\ListImages::attach($records, $this->db);
+        return $records;
     }
 
     /**

@@ -19,6 +19,7 @@ $routes->group('backend', ['filter' => 'authorization'], function($routes) {
         $routes->post('softDelete', '\Modules\Backend\Applications\Controllers\ApplicationsController::softDelete', ['filter' => ['permission:applications_delete']]);
         $routes->post('restoreDelete', '\Modules\Backend\Applications\Controllers\ApplicationsController::restoreDelete', ['filter' => ['permission:applications_restore']]);
         $routes->post('getGeneralData', '\Modules\Backend\Applications\Controllers\ApplicationsController::getGeneralData', ['filter' => ['permission:applications_show,applications_edit']]);
+        $routes->post('saveImages', '\Modules\Backend\Applications\Controllers\ApplicationsController::saveImages', ['filter' => 'permission:applications_edit']);
         $routes->post('getMetaData', '\Modules\Backend\Applications\Controllers\ApplicationsController::getMetaData', ['filter' => ['permission:applications_show,applications_edit']]);
         $routes->post('validateTaskDraft', '\Modules\Backend\Applications\Controllers\ApplicationsController::validateTaskDraft', ['filter' => 'permission:applications_add,applications_edit']);
         $routes->post('validateNoteDraft', '\Modules\Backend\Applications\Controllers\ApplicationsController::validateNoteDraft', ['filter' => 'permission:applications_add,applications_edit']);
@@ -27,6 +28,8 @@ $routes->group('backend', ['filter' => 'authorization'], function($routes) {
         $routes->post('saveNote', '\Modules\Backend\Applications\Controllers\ApplicationsController::saveNote', ['filter' => 'permission:applications_show_all,applications_show,applications_edit']);
         $routes->post('deleteTask', '\Modules\Backend\Applications\Controllers\ApplicationsController::deleteTask', ['filter' => 'permission:applications_edit']);
         $routes->post('deleteNote', '\Modules\Backend\Applications\Controllers\ApplicationsController::deleteNote', ['filter' => 'permission:applications_edit']);
+        $routes->post('setCurrentTask', '\Modules\Backend\Applications\Controllers\ApplicationsController::setCurrentTask', ['filter' => 'permission:applications_show,applications_edit']);
+        $routes->post('archiveTask', '\Modules\Backend\Applications\Controllers\ApplicationsController::archiveTask', ['filter' => 'permission:applications_show,applications_edit']);
         $routes->post('getTasks', '\Modules\Backend\Applications\Controllers\ApplicationsController::getTasks', ['filter' => ['permission:applications_show_all,applications_show,applications_edit']]);
         $routes->post('getNotes', '\Modules\Backend\Applications\Controllers\ApplicationsController::getNotes', ['filter' => ['permission:applications_show_all,applications_show,applications_edit']]);
     });

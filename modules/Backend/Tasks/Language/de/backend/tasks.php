@@ -59,6 +59,7 @@ return [
         'allRecords' => 'Alle',
     ],
     'labels' => [
+        'images' => 'Bilder',
         'noSteps' => 'Keine Schritte',
         'stepsCount' => '%s von %s',
         'step' => 'Schritt',
@@ -112,6 +113,7 @@ return [
         'removeStep' => 'Schritt entfernen',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
+        'workWith' => 'Work on this',
         'work' => 'Work on this',
         'addNote' => 'Add note',
         'close' => 'Close',
@@ -134,6 +136,8 @@ return [
         'showSystemDetails' => 'Metadaten anzeigen',
     ],
     'messages' => [
+        'saveBeforeAction' => 'Speichern Sie die Änderungen an dieser Aufgabe vor dieser Aktion.',
+        'taskChanged' => 'Die Aufgabe wurde geändert. Laden Sie die Daten neu und versuchen Sie es erneut.',
         'confirmDeleteStep' => 'Diesen Schritt und seine Notizen endgültig löschen?',
         'stepsChanged' => 'Die Schrittreihenfolge wurde geändert. Laden Sie den Bereich neu.',
         'stepOrderSaved' => 'Schrittreihenfolge aktualisiert.',

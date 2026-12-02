@@ -45,5 +45,7 @@
                 </li>
             <?php endforeach; ?>
         </ol>
+    <?php else: ?>
+        <p class="mb-0 app-text-muted"><?= ui_text('backend/tasks.related.emptyLinkedSteps', [], false); ?></p>
     <?php endif; ?>
 </div>

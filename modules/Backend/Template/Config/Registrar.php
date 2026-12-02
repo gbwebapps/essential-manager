@@ -5,6 +5,15 @@ namespace Modules\Backend\Template\Config;
 /** Le voci del menu applicativo restano in Manager; vista e comportamento sono del Framework. */
 class Registrar
 {
+    /** @return array Protezione delle immagini dei proprietari nelle rotte del componente nativo. */
+    public static function Filters(): array
+    {
+        return [
+            'aliases'=>['ownerImages'=>\Modules\Backend\Template\Filters\OwnerImagesFilter::class],
+            'filters'=>['ownerImages'=>['before'=>['backend/galleryOne/*']]],
+        ];
+    }
+
     /** @return array Menu superiore consumato da Config\Backend\Menu senza modificare il backbone. */
     public static function Menu(): array
     {

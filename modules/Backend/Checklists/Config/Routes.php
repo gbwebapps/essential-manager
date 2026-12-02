@@ -18,6 +18,7 @@ $routes->group('backend', ['filter' => 'authorization'], function($routes) {
         $routes->post('softDelete', '\Modules\Backend\Checklists\Controllers\ChecklistsController::softDelete', ['filter' => 'permission:checklists_delete']);
         $routes->post('restoreDelete', '\Modules\Backend\Checklists\Controllers\ChecklistsController::restoreDelete', ['filter' => 'permission:checklists_restore']);
         $routes->post('getGeneralData', '\Modules\Backend\Checklists\Controllers\ChecklistsController::getGeneralData');
+        $routes->post('getSteps', '\\Modules\\Backend\\Checklists\\Controllers\\ChecklistsController::getSteps', ['filter'=>'permission:checklists_show,checklists_edit']);
         $routes->post('getMetaData', '\Modules\Backend\Checklists\Controllers\ChecklistsController::getMetaData');
         $routes->post('getItems', '\Modules\Backend\Checklists\Controllers\ChecklistsController::getItems', ['filter' => 'permission:checklists_apply']);
     });

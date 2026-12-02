@@ -49,15 +49,21 @@ async function applyStudio(data, context) {
 
 root?.querySelectorAll('[data-studio-list]').forEach(section => {
     const kind = section.dataset.studioList;
+    const listSelector = `[data-studio-list="${kind}"]`;
+    const controlsSelector = `[data-studio-search-form="${kind}"]`;
     const list = new ListLightManager({
-        root: section, key: kind, url: endpoint(kind === 'notes' ? 'getNotes' : 'getTasks'),
+        root, key: kind, url: endpoint(kind === 'notes' ? 'getNotes' : 'getTasks'),
         storageKey: kind === 'archived' ? `ListLightManager:${new URL(endpoint('archived'),location.href).pathname}:tasks` : '',
         requestField: 'studioList', errorMessage: root.dataset.saveError,
         selectors: {
-            results: '[data-studio-results]', search: '[data-studio-search]',
-            clear: '.reset-search-field', form: '[data-studio-search-form]',
-            refresh: '[data-studio-refresh]', sort: '[data-studio-sort]',
-            pagination: '[data-studio-pagination] a[data-page]', error: '[data-studio-search-error]'
+            results: `${listSelector} [data-studio-results]`,
+            search: `${controlsSelector} [data-studio-search]`,
+            clear: `${controlsSelector} .reset-search-field`,
+            form: controlsSelector,
+            refresh: `${controlsSelector} [data-studio-refresh]`,
+            sort: `${controlsSelector} [data-studio-sort]`,
+            pagination: `${listSelector} [data-studio-pagination] a[data-page]`,
+            error: `${controlsSelector} [data-studio-search-error]`
         },
         sanitizeSearch: value => value.replace(/[<>"%'`\\\u0000-\u001f\u007f]/g, ''),
         getState: (state, instance) => ({
@@ -94,6 +100,9 @@ document.addEventListener('essential:task-response', event => {
 document.addEventListener('shown.bs.tab', event => {
     if (!root || !event.target.matches('.studio-tab')) return;
     const kind=event.target.dataset.studioTab;
+    root.querySelectorAll('[data-studio-search-form]').forEach(form => {
+        form.hidden = form.dataset.studioSearchForm !== kind;
+    });
     history.replaceState(history.state, '', urlbase + 'backend/studio' + (kind === 'tasks' ? '' : '/'+kind));
     lists.get(kind)?.load();
 });

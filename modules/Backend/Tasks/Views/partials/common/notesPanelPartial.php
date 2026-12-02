@@ -14,7 +14,7 @@
                 </button>
             </div>
         </div>
-        <div id="<?= esc($notesContainerId,'attr'); ?>" data-related-items>
+        <div id="<?= esc($notesContainerId,'attr'); ?>" class="manager-panel-body" data-related-items>
             <?= view(\Modules\Backend\Tasks\Config\Views::NOTES_PARTIAL, ['task'=>$task, 'currentAdmin'=>$currentAdmin, 'taskNotes'=>$taskNotes, 'notesForStep'=>false], ['saveData'=>false]); ?>
         </div>
     </section>

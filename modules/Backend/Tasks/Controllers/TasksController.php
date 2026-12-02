@@ -93,7 +93,25 @@ class TasksController extends BackendController
     /** @return TaskModalModel Modello del form task; i contesti possono integrare risorse nella stessa transazione. */
     protected function taskFormModel(): TaskModalModel
     {
-        return model(TaskModalModel::class);
+        $images = array_filter($this->request->getFileMultiple('images') ?? [], static function ($file): bool {
+            return ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE;
+        });
+        return model(\Modules\Backend\Tasks\Models\TaskImagesModel::class)->withImages($images);
+    }
+
+    /**
+     * Salva le immagini autonome dello Show nel solo contesto della rotta, con permessi sul proprietario.
+     * @return ResponseInterface JSON UploadPreview; i file e i parametri nascosti sono validati nel modello.
+     */
+    public function saveImages(): ResponseInterface
+    {
+        if (! $this->request->isAJAX() || ! $this->request->is('post')):
+            return $this->jsonResponse(['result'=>false], 400);
+        endif;
+        if (! $this->allows('tasks_edit') || ($this->studioContext && ! $this->allows('studio_show'))): return $this->denied(); endif;
+        return $this->jsonResponse(model(\Modules\Backend\Tasks\Models\TaskImagesModel::class)->saveStandaloneImages(
+            $this->request->getPost(), $this->request->getFileMultiple('images') ?? [], $this->currentAdmin, $this->studioContext
+        ));
     }
 
     /**
@@ -133,7 +151,7 @@ class TasksController extends BackendController
 
 
     /**
-     * @return ResponseInterface Ricarica campi e passi mantenendo il contesto della vista.
+     * @return ResponseInterface Ricarica esclusivamente i dati generali del task nel contesto della vista.
      */
     public function getGeneralData(): ResponseInterface
     {
@@ -141,7 +159,7 @@ class TasksController extends BackendController
         $posts=$this->request->getPost();$rules=$this->tasksModel->delValidationRules()+['context'=>['rules'=>['required','string','in_list[edit,show]']]];
         if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
         $this->data['task']=$this->taskOr404($posts['uuid']);$this->prepareView($posts['context']);
-        return $this->jsonResponse(['result'=>true,'output'=>view($posts['context']==='edit'?Views::EDIT_GENERAL_DATA_PARTIAL:Views::SHOW_GENERAL_DATA_PARTIAL,$this->data)] + $this->separateStepsOutput());
+        return $this->jsonResponse(['result'=>true,'output'=>view($posts['context']==='edit'?Views::EDIT_GENERAL_DATA_PARTIAL:Views::SHOW_GENERAL_DATA_PARTIAL,$this->data,['saveData'=>false])]);
     }
 
     /**
@@ -247,6 +265,7 @@ class TasksController extends BackendController
         $this->taskOr404($posts['uuid']);
         $result=$this->tasksModel->setCurrent($posts['uuid'],(string)$this->currentAdmin->uuid,$this->studioContext);
         if ($result['result']): $this->audit('CURRENT_TASKS',$result['uuid']); endif;
+        $result += $this->mutationPanels($result);
         unset($result['record']);
         return $this->actionResponse($result);
     }
@@ -261,17 +280,21 @@ class TasksController extends BackendController
         $posts=$this->request->getPost();
         $rules=$this->tasksModel->delValidationRules()+['context'=>['rules'=>['if_exist','required','string','in_list[edit,show]']]];
         if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
+        $scope = $posts['scope'] ?? 'all';
+        if (!in_array($scope,['all','task'],true)): return $this->jsonResponse(['result'=>false,'message'=>lang('backend/tasks.messages.invalidData')]); endif;
         $this->data['task']=$this->taskOr404($posts['uuid']);
         if (($posts['context'] ?? 'show') === 'edit'):
             $task = $this->data['task'];
             if ( ! $this->allows('tasks_edit') || $task->deleted_at !== null || $task->owner_deleted_at !== null || $task->archived_at !== null): return $this->denied(); endif;
             [$column, $ownerUuid] = TasksModel::ownerContext($task);
-            return $this->jsonResponse(['result'=>true, 'record'=>model(TaskModalModel::class)->getModal($task->uuid, $column, $ownerUuid, true)]);
+            $record=model(TaskModalModel::class)->getModal($task->uuid, $column, $ownerUuid, true);
+            return $this->jsonResponse(['result'=>true,'record'=>$scope==='task' ? ['notes'=>$record->notes ?? []] : $record]);
         endif;
         $this->prepareView('show');
         $noteData = ['task'=>$this->data['task'], 'currentAdmin'=>$this->currentAdmin, 'taskNotes'=>$this->data['taskNotes'], 'notesForStep'=>false];
         // Il renderer conserva i dati per impostazione predefinita: ogni partial riceve il proprio contesto esplicito.
         $output = view(Views::NOTES_PARTIAL, $noteData, ['saveData'=>false]);
+        if ($scope === 'task'): return $this->jsonResponse(['result'=>true,'output'=>$output]); endif;
         $steps = [];
         foreach ($this->data['task']->steps as $step):
             $stepData = array_replace($noteData, ['taskNotes'=>$this->data['stepNotes'][$step->uuid]??[], 'notesForStep'=>true]);
@@ -377,7 +400,7 @@ class TasksController extends BackendController
         $result=$this->tasksModel->changeArchive($posts['uuid'],$archive);
         if ($result['result']): $this->audit($archive?'ARCHIVE_TASKS':'UNARCHIVE_TASKS',$posts['uuid']); endif;
         if ($result['result']):
-            $this->data['task']=$result['record']; $this->prepareView('show');
+            $result += $this->mutationPanels($result);
             $result['notesPanelOutput']=view(Views::NOTES_PANEL_PARTIAL,$this->data,['saveData'=>false]);
             $result['linksBarOutput']=view('backend/template/linksBarView',['linksBar'=>$this->tasksClass->getLinksBarShow($posts['uuid'])],['saveData'=>false]);
         endif;
@@ -397,7 +420,7 @@ class TasksController extends BackendController
         if ( ! $this->validateData($posts,$this->tasksModel->delValidationRules())): return $this->validation('action'); endif;
         $this->taskOr404($posts['uuid']);$result=$this->tasksModel->changeDeletion($posts['uuid'],$action);
         if ($result['result']):
-            if ($this->studioContext && $action === 'hardDelete'): \Modules\Backend\Studio\Models\StudioTaskImagesModel::removeTaskFiles($posts['uuid']); endif;
+            if ($action === 'hardDelete'): \Modules\Backend\Tasks\Models\TaskImagesModel::removeTaskFiles($posts['uuid']); endif;
             $this->audit(strtoupper($action).'_TASKS',$posts['uuid']);
         endif;
         return $this->jsonResponse($result);
@@ -418,7 +441,7 @@ class TasksController extends BackendController
         if ( ! $this->validateData($posts,$rules)): return $this->validation('action'); endif;
         $this->taskOr404($posts['uuid']);$result=$this->tasksModel->changeCompletion($posts['uuid'],$step?$posts['step_uuid']:null,$complete,(string)$this->currentAdmin->uuid);
         if ($result['result']): $this->audit($step?'CHANGE_TASK_STEP':'CHANGE_TASK_STATUS',$posts['uuid']); endif;
-        return $this->actionResponse($result['result']?['result'=>true,'uuid'=>$posts['uuid'],'message'=>$result['message']]:$result);
+        return $this->actionResponse($result['result']?['result'=>true,'uuid'=>$posts['uuid'],'message'=>$result['message']] + $this->mutationPanels($result):$result);
     }
 
     /**
@@ -437,11 +460,19 @@ class TasksController extends BackendController
         return $this->jsonResponse($result);
     }
 
+    /** @param array $result Mutazione riuscita. @return array Pannelli dipendenti aggiornati solo dalle azioni, mai dal reload Dati generali. */
+    private function mutationPanels(array $result): array
+    {
+        if (!($result['result'] ?? false) || !isset($result['record'])): return []; endif;
+        $this->data['task']=$result['record']; $this->prepareView('show');
+        return ['generalOutput'=>view(Views::SHOW_GENERAL_DATA_PARTIAL,$this->data,['saveData'=>false]),
+            'metaOutput'=>view(Views::META_DATA_PARTIAL,$this->data,['saveData'=>false])] + $this->separateStepsOutput();
+    }
+
     /** @return array Passi aggiornati nella stessa risposta, separati dalle immagini persistenti dello Show Studio. */
     private function separateStepsOutput(): array
     {
-        return ($this->data['separateTaskSteps'] ?? false)
-            ? ['stepsOutput'=>view(Views::STEPS_PARTIAL, $this->data, ['saveData'=>false])] : [];
+        return ['stepsOutput'=>view(Views::STEPS_PARTIAL, $this->data, ['saveData'=>false])];
     }
 
     /** @param string $action Vista richiesta. @return void Prepara dati e permessi. */
@@ -455,12 +486,11 @@ class TasksController extends BackendController
         $task=$this->data['task']??null;$this->data['uuid']=$task->uuid??null;
         $isStudio=$this->studioContext;
         $this->data['studioTaskContext']=$isStudio;
-        $this->data['separateTaskSteps']=$isStudio && $action === 'show';
         $this->data['navigationSection']=$isStudio?'studio':'tasks';
         $this->tasksClass->setStudioContext($isStudio);
         $this->data['ownerOptions']=$this->tasksModel->ownerOptions($this->projectAccess(),$this->applicationAccess());
         $this->data['taskNotes']=[]; $this->data['stepNotes']=[];
-        if ($isStudio && in_array($action, ['edit','show'], true) && $task):
+        if (in_array($action, ['edit','show'], true) && $task):
             $this->data['taskImages'] = model(\App\Models\Backend\Components\GalleryOneModel::class)->getImages(['entity'=>'tasks','uuid'=>$task->uuid]);
         endif;
         if ($task && $this->allows('notes_show')):

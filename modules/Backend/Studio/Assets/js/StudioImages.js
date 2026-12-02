@@ -5,6 +5,40 @@ import { urlbase, setUnsavedExternalState } from './backend.js';
 // Conserva in RAM i nodi nativi: un render della lista non ricrea file o listener dell'istanza.
 const instances = new Map();
 
+/** Aggiorna tutte le testate dello stesso task dalla risposta nativa della galleria, senza altre chiamate. */
+function syncCover(node, output) {
+    const uuid = node.dataset.imagesTask;
+    const template = document.createElement('template'); template.innerHTML = output;
+    const images = [...template.content.querySelectorAll('.preview-item')].filter(item => item.dataset.uuid === uuid && item.dataset.entity === 'tasks');
+    const cover = images.find(item =>
+        item.dataset.uuid === uuid && item.dataset.entity === 'tasks' && item.querySelector('.gallery-one-cover-badge'));
+    const source = cover && /^[A-Za-z0-9_()-]+\.[A-Za-z]{3,4}$/.test(cover.dataset.filename || '') ? cover.querySelector('img')?.getAttribute('src') : null;
+    document.querySelectorAll('[data-studio-task]').forEach(panel => {
+        if (panel.dataset.studioTask !== uuid) return;
+        const toggle = panel.querySelector('[data-studio-toggle]');
+        const count = toggle.querySelector('[data-image-count]');
+        if (count) count.textContent = String(images.length);
+        const box = toggle.querySelector('[data-task-cover]');
+        const content = box?.querySelector('[data-task-cover-content]');
+        if (!content) return;
+        if (!source) {
+            content.replaceChildren(box.querySelector('[data-task-cover-empty]').content.cloneNode(true));
+            return;
+        }
+        const image = document.createElement('img'); image.className = 'img-polaroid task-cover-image'; image.alt = '';
+        image.width = 56; image.height = 56; image.loading = 'lazy'; image.decoding = 'async'; image.src = source;
+        content.replaceChildren(image);
+    });
+}
+
+/** Collega la cover della lista al risultato della galleria senza modificare il componente condiviso. */
+class StudioGallery extends GalleryOneManager {
+    handleResponse(data, showSuccess) {
+        super.handleResponse(data, showSuccess);
+        if (!this.destroyed && data.result === true && typeof data.output === 'string') syncCover(this.root, data.output);
+    }
+}
+
 /** Mantiene il controllo di uscita anche per anteprime temporaneamente fuori dalla pagina corrente. */
 function syncUnsaved() {
     const form = document.getElementById('studio-image-changes');
@@ -49,7 +83,7 @@ export function mountStudioImages(scope) {
             }
             node.replaceWith(entry.root);
         } else if (!entry && node.hasAttribute('data-studio-task-images')) {
-            const gallery = new GalleryOneManager({ root: node, instanceId, containerId: '#galleryOne-' + instanceId });
+            const gallery = new StudioGallery({ root: node, instanceId, containerId: '#galleryOne-' + instanceId });
             const upload = new UploadPreviewImgManager(gallery, {
                 root: node, instanceId, saveImagesUrl: urlbase + 'backend/studio/tasks/saveImages', onFilesChange: syncUnsaved
             });
@@ -74,11 +108,3 @@ export function forgetStudioImages(uuid) {
     }
     syncUnsaved();
 }
-
-document.addEventListener('essential:studio-images-state', event => {
-    const node = event.detail.panel.querySelector('[data-studio-task-images]');
-    if (!node) return;
-    const fields = document.createElement('template'); fields.innerHTML = event.detail.output;
-    node.dataset.imagesWritable = fields.content.querySelector('[data-studio-images-writable]')?.dataset.studioImagesWritable || 'false';
-    syncWritable(node);
-});

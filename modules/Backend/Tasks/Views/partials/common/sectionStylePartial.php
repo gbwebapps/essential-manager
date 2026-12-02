@@ -1,8 +1,16 @@
 <style>
-    [data-task-notes-panel] [data-related-items] > p { padding: var(--bs-card-spacer-y) var(--bs-card-spacer-x) !important; margin: 0 !important; }
+    .task-cover-box { display: inline-block; inline-size: 3.5rem; block-size: 3.5rem; flex-shrink: 0; align-self: center; vertical-align: middle; }
+    .task-cover-box .img-polaroid { width: 100%; min-width: 0; max-width: 100%; height: 100%; object-fit: cover; box-sizing: border-box; }
+    .task-cover-placeholder { display: flex; align-items: center; justify-content: center; color: var(--app-text-muted); width: 100%; height: 100%; }
+    .task-cover-placeholder > .fa-stack { width: 100%; height: 100%; line-height: 3.5rem; }
+    .task-cover-cell, .record-images-cell { width: 1%; white-space: nowrap; }
+    .record-images-count { color: var(--app-text); background-color: var(--app-surface-muted); border: 1px solid var(--app-border); font-weight: 400; }
+
+    :is([data-task-steps-panel], .task-editor-section) > .card-header { border-top: 1px solid var(--app-border) !important; }
     .task-related-panel .card-header { gap: .5rem; flex-wrap: wrap; border-top: 1px solid var(--app-border) !important; }
     .task-related-item + .task-related-item { border-top: 1px solid color-mix(in srgb, var(--app-border) 30%, transparent); }
     .task-related-toggle { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .6rem .8rem; border: 0; text-align: left; color: inherit; background: transparent; }
+    .task-note-actions [data-owner-task-action][hidden] { display: none !important; }
     .task-note-header { background: var(--app-surface-muted); }
     .task-note-header:hover { background: color-mix(in srgb, var(--app-surface-inverse) 10%, var(--app-surface-muted)); }
     .task-related-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
@@ -25,16 +33,10 @@
     @media (prefers-reduced-motion: reduce) {
         .task-related-toggle > .fa-chevron-right, .task-related-panel .collapsing { transition: none; }
     }
-    :is(#add-tasks-container, #edit-tasks-container, #show-tasks-container) .card-header > .card-title {
-        font-size: 1.4rem;
-        font-weight: 700;
-        line-height: 1.4;
-    }
     :is(#add-tasks-container, #edit-tasks-container, #show-tasks-container) .card-header {
         min-block-size: 3.25rem;
         padding-block: .625rem;
     }
-    [data-task-related-panel] [data-related-items]:has(.task-related-item) { padding: .75rem; }
     .task-related-item[data-task-note] {
         border: 1px solid color-mix(in srgb, var(--app-border) 30%, transparent);
         border-radius: .25rem;
@@ -57,12 +59,13 @@
     #tasks-list .task-list-status { display: inline-grid; grid-template-columns: 1rem 7.5rem; align-items: center; gap: .5rem; vertical-align: middle; }
     #tasks-list .task-list-status > .task-status { inline-size: 100%; }
     #tasks-list .task-list-pin-slot { display: inline-flex; align-items: center; justify-content: center; }
-    #tasks-list .task-notes-count.badge {
+    .task-notes-count.badge {
         color: #146c43;
         background: #dceee3;
         border: 1px solid #a3cfbb;
         font-size: .8rem;
         padding: .3em .55em;
+        font-weight: 700;
     }
     .task-steps-progress { display: inline-flex; align-items: center; gap: .5rem; inline-size: 8rem; vertical-align: middle; }
     .task-steps-progress .progress { flex: 1; min-inline-size: 2.5rem; block-size: .4rem; background: #bfc6cd; }

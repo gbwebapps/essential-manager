@@ -1,5 +1,5 @@
 <?php $workable = $task->deleted_at === null && $task->owner_deleted_at === null && $task->archived_at === null; $isCurrent = ($currentTask->uuid ?? null) === $task->uuid; ?>
-<div class="card-body"<?= ($studioTaskContext ?? false) ? ' data-studio-images-writable="' . (($workable && \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin, 'tasks_edit')) ? 'true' : 'false') . '"' : ''; ?>>
+<div class="card-body" data-task-images-writable="<?= ($workable && \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin, 'tasks_edit')) ? 'true' : 'false'; ?>">
     <div class="row">
         <div class="col-12 col-lg-6 mb-3">
             <ul class="list-group list-group-flush">
@@ -59,6 +59,3 @@
         <?php endif; ?>
     </div>
 </div>
-<?php if (! ($separateTaskSteps ?? false)): ?>
-<?= view(\Modules\Backend\Tasks\Config\Views::STEPS_PARTIAL, ['task'=>$task, 'currentAdmin'=>$currentAdmin, 'stepNotes'=>$stepNotes ?? [], 'studioTaskContext'=>$studioTaskContext ?? false, 'action'=>$action ?? ''], ['saveData'=>false]); ?>
-<?php endif; ?>

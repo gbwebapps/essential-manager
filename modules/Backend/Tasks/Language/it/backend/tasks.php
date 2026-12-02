@@ -59,6 +59,7 @@ return [
         'allRecords' => 'Tutti',
     ],
     'labels' => [
+        'images' => 'Immagini',
         'noSteps' => 'Nessun passo',
         'stepsCount' => '%s di %s',
         'step' => 'Passo',
@@ -112,6 +113,7 @@ return [
         'removeStep' => 'Rimuovi passo',
         'complete' => 'Completa task',
         'reopen' => 'Riapri task',
+        'workWith' => 'Lavora con questo',
         'work' => 'Lavora su questo',
         'addNote' => 'Aggiungi nota',
         'close' => 'Chiudi',
@@ -134,6 +136,8 @@ return [
         'showSystemDetails' => 'Mostra metadati',
     ],
     'messages' => [
+        'saveBeforeAction' => 'Salva le modifiche del task prima di questa azione.',
+        'taskChanged' => 'Il task è cambiato. Ricarica i dati e riprova.',
         'confirmDeleteStep' => 'Eliminare definitivamente il passo e le sue note?',
         'stepsChanged' => 'L’ordine dei passi è cambiato. Ricarica il pannello e riprova.',
         'stepOrderSaved' => 'Ordine dei passi aggiornato.',

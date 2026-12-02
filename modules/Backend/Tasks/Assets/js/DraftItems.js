@@ -9,7 +9,7 @@ export function renderDraftItems(items, emptyText) {
     const fragment = document.createDocumentFragment();
     if (!items.length) {
         const empty = document.createElement('p');
-        empty.className = 'small app-text-muted px-3 py-2 mb-0';
+        empty.className = 'small app-text-muted mb-0';
         empty.textContent = emptyText;
         fragment.append(empty);
         return fragment;

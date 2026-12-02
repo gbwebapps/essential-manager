@@ -5,7 +5,7 @@
 
 <!-- Form per aggiornamento metadati -->
 <form novalidate id="getMetaData"></form>
-<?php if ($studioTaskContext ?? false): ?><form novalidate id="getImages"></form><?php endif; ?>
+<form novalidate id="getImages"></form>
 
 <div class="row">
     <div class="col-12 col-lg-8 offset-lg-2">
@@ -29,7 +29,8 @@
                 </div>
                 <!-- End General Data -->
 
-
+                <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['task'=>$task ?? null,'editing'=>true,'taskImages'=>$taskImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+                <?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_SECTIONS_PARTIAL, ['task'=>$task ?? null, 'currentAdmin'=>$currentAdmin, 'editing'=>true, 'stepNotes'=>$stepNotes ?? [], 'taskNotes'=>$taskNotes ?? []], ['saveData'=>false]); ?>
 
                 <!-- UUID -->
                 <input type="hidden" name="uuid" id="uuid" value="<?= esc($task->uuid, 'attr'); ?>">

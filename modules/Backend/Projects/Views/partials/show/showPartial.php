@@ -1,3 +1,4 @@
+<form novalidate id="getImages"></form>
 <div class="row">
     <div class="col-12 col-lg-8 offset-lg-2">
         <div class="card" id="show-wrapper">
@@ -17,6 +18,8 @@
                 <?= $this->include(\Modules\Backend\Projects\Config\Views::SHOW_GENERAL_DATA_PARTIAL, $this->data); ?>
             </div>
             <!-- End General Data -->
+
+            <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'projects','imageOwner'=>$project ?? null,'editing'=>true,'standalone'=>true,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
 
             <?= $this->include(\Modules\Backend\Projects\Config\Views::APPLICATIONS_PARTIAL); ?>
             <?= $this->include(\Modules\Backend\Projects\Config\Views::RELATED_PANELS_PARTIAL); ?>

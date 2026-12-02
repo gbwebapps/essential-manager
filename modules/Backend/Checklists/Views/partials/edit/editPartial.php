@@ -27,6 +27,7 @@
                     <?= $this->include(\Modules\Backend\Checklists\Config\Views::EDIT_GENERAL_DATA_PARTIAL, $this->data); ?>
                 </div>
                 <!-- End General Data -->
+                <?= view(\Modules\Backend\Checklists\Config\Views::STEPS_EDITOR_PARTIAL, $this->data, ['saveData'=>false]); ?>
 
                 <!-- Meta Data -->
                 <div class="card-header rounded-0 d-flex justify-content-between align-items-center" style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);">

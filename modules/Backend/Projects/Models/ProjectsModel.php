@@ -21,6 +21,14 @@ class ProjectsModel extends BackendModel
     protected TasksModel $tasksModel;
     protected NotesModel $notesModel;
 
+    /** @param array $posts Filtri validati. @return array Pagina nativa arricchita con conteggi e cover nella sola pagina corrente. */
+    public function getData(array $posts): array
+    {
+        $result = parent::getData($posts);
+        if ($result['result']): \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db, 'projects'); endif;
+        return $result;
+    }
+
     /**
      * Inizializza connessione, query del BackendModel e modelli dei dati collegati.
      * @return void
@@ -143,7 +151,7 @@ class ProjectsModel extends BackendModel
      * @param array $taskNotePermissions Permessi server per le note annidate dei task.
      * @return array Esito con data normalizzato oppure errori indicizzati per campo.
      */
-    private function validatePayload(array $posts, bool $editing, array $taskNotePermissions = []): array
+    protected function validatePayload(array $posts, bool $editing, array $taskNotePermissions = []): array
     {
         $allowed = $editing ? $this->editAllowedFields : $this->addAllowedFields;
         if (array_diff(array_keys($posts), $allowed) !== []): return $this->validationFailure(['payload' => lang('backend/projects.messages.invalidData')]); endif;
@@ -195,12 +203,18 @@ class ProjectsModel extends BackendModel
             $uuid = $this->generateUUID();
             $now = date('Y-m-d H:i:s');
             $this->execute('insert into projects (uuid, name, description, parent_project_uuid, local_path, local_url, production_url, execute_name, created_by_admin_uuid, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$uuid, $data['name'], $this->nullable($data['description']), $this->nullable($data['parent_project_uuid']), $this->nullable($data['local_path']), $this->nullable($data['local_url']), $this->nullable($data['production_url']), $this->nullable($data['execute_name']), $adminUuid, $now]);
-            foreach ($data['tasks'] as $task): $this->tasksModel->insertForProject($task, $uuid, $adminUuid); endforeach;
+            foreach ($data['tasks'] as $index => $task): $this->insertDraftTask($task, $uuid, $adminUuid, $index); endforeach;
             foreach ($data['notes'] as $note): $this->notesModel->insertForProject($note, $uuid, $adminUuid); endforeach;
             return $this->commitProject($uuid, 'addSuccess');
         } catch (\Throwable $exception) {
             return $this->rollback($exception, 'addError');
         }
+    }
+
+    /** @param array $task Task gia validato. @param string $project UUID server. @param string|null $admin Identita server. @param int $index Posizione nella bozza validata. @return string UUID persistito nella transazione del progetto. */
+    protected function insertDraftTask(array $task, string $project, ?string $admin, int $index): string
+    {
+        return $this->tasksModel->insertForProject($task, $project, $admin);
     }
 
     /**

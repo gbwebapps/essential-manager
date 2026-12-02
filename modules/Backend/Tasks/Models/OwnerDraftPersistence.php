@@ -16,12 +16,7 @@ trait OwnerDraftPersistence
      */
     public static function taskVersion(object $task): string
     {
-        $steps = array_map(static fn (object $step): array => [
-            $step->uuid, $step->title, (bool) ($step->completed ?? false),
-        ], $task->steps);
-        return hash('sha256', json_encode([
-            $task->uuid, $task->title, $task->description ?? '', $task->status, $task->updated_at ?? null, $steps,
-        ], JSON_THROW_ON_ERROR));
+        return TasksModel::taskVersion($task);
     }
 
     /**
@@ -169,7 +164,7 @@ trait OwnerDraftPersistence
             $audits = [];
             if ( ! $changed && ($saved['changed'] ?? null) !== false): $this->db->transRollback(); return $saved; endif;
             foreach ($prepared as $kind => $items):
-                foreach ($items as $operation):
+                foreach ($items as $index => $operation):
                     // Ricontrolla le versioni sotto i lock, prima della mutazione.
                     $valid = $this->validateOperation($operation, $kind, $posts['uuid'], $acl);
                     if ( ! $valid['result']):
@@ -180,7 +175,7 @@ trait OwnerDraftPersistence
                         $model = $kind === 'task' ? model(TasksModel::class) : model(NotesModel::class);
                         $result = $model->deleteForOwner($operation['uuid'], $ownerColumn, $posts['uuid']);
                     elseif ($kind === 'task'):
-                        $result = model(TaskModalModel::class)->saveModal($operation['data'], $ownerColumn, $posts['uuid'], $admin, $acl['complete'], $acl['notes']);
+                        $result = $this->persistDraftTask($operation, $ownerColumn, $posts['uuid'], $admin, $acl, $index);
                     else:
                         $data = $operation['data'];
                         if (isset($operation['uuid'])): $data['uuid'] = $operation['uuid']; endif;
@@ -221,6 +216,12 @@ trait OwnerDraftPersistence
             log_message('error', $module . ' draft: ' . $error->getMessage());
             return ['result' => false, 'message' => $error instanceof \DomainException ? $error->getMessage() : lang('backend/' . $this->module . '.messages.editError')];
         }
+    }
+
+    /** @param array $operation Operazione gia autorizzata. @param string $column Contesto server. @param string $owner UUID proprietario. @param string|null $admin Identita server. @param array $acl Permessi effettivi. @param int $index Indice validato della bozza. @return array Esito del task, nella transazione del proprietario. */
+    protected function persistDraftTask(array $operation, string $column, string $owner, ?string $admin, array $acl, int $index): array
+    {
+        return model(TaskModalModel::class)->saveModal($operation['data'], $column, $owner, $admin, $acl['complete'], $acl['notes']);
     }
 
     /**

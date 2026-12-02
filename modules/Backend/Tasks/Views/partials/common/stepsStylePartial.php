@@ -2,7 +2,7 @@
     /* Ogni passo contiene visivamente anche le proprie note. */
     [data-task-work-steps], [data-task-steps] [data-task-step-list] {
         display: grid;
-        gap: 1.25rem;
+        gap: .75rem;
         align-content: start;
         margin: 0;
     }
@@ -14,7 +14,6 @@
         border-radius: .25rem;
         background: color-mix(in srgb, var(--app-page-bg) 35%, var(--app-surface));
     }
-    [data-task-work-steps] { gap: .75rem; }
     [data-task-work-steps] label { line-height: 1.6; font-weight: 700; }
     [data-task-steps] [data-step-title] { min-inline-size: 0; }
     [data-task-steps] [data-task-step-list] + [data-task-step-add] { margin-block-start: .75rem !important; }

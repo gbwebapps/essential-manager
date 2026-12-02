@@ -240,7 +240,7 @@ export class TaskModalEditor {
     hasNoteChanges(stepsOnly = false) {
         return [...this.groups.values()].some(group => {
             const isStep = Boolean(group.node.closest('[data-task-step-row]'));
-            if (stepsOnly && !isStep) return false;
+            if (stepsOnly === 'task' ? isStep : (stepsOnly && !isStep)) return false;
             return group.deleted.length > 0 || group.items.some(note => !note.uuid || normalized(note.input.value) !== note.original);
         });
     }
@@ -248,22 +248,13 @@ export class TaskModalEditor {
     /** Impronta locale per non sovrascrivere digitazioni avvenute durante un reload asincrono. */
     notesState(stepsOnly = false) {
         return JSON.stringify([...this.groups.values()]
-            .filter(group => !stepsOnly || group.node.closest('[data-task-step-row]'))
+            .filter(group => stepsOnly === 'task' ? !group.node.closest('[data-task-step-row]') : (!stepsOnly || group.node.closest('[data-task-step-row]')))
             .map(group => [group.items.map(note => [note.uuid, note.input.value]), group.deleted.map(note => note.uuid)]));
     }
 
-    /** Rilegge solo le note persistite; conserva bozze dei nuovi passi e campi del task. */
-    reloadNotes(record) {
-        const steps = new Map(record.steps.map(step => [step.uuid, step]));
-        for (const [node] of this.groups) {
-            const row = node.closest('[data-task-step-row]');
-            if (!row) this.mount(node, record.notes);
-            else {
-                const uuid = row.querySelector('[data-step-uuid]').value;
-                // I passi nuovi non hanno ancora una controparte nel database.
-                if (uuid && steps.has(uuid)) this.mount(node, steps.get(uuid).notes);
-            }
-        }
+    /** Rilegge esclusivamente le note del task, lasciando intatte tutte le note dei passi. */
+    reloadTaskNotes(notes) {
+        this.mount(this.root.querySelector('[data-modal-note-group]'), notes);
         this.updateDraftState();
     }
 

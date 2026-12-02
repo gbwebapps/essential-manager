@@ -59,6 +59,7 @@ return [
         'allRecords' => '全部',
     ],
     'labels' => [
+        'images' => '图片',
         'noSteps' => '无步骤',
         'stepsCount' => '%s / %s',
         'step' => '步骤',
@@ -112,6 +113,7 @@ return [
         'removeStep' => '移除步骤',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
+        'workWith' => 'Work on this',
         'work' => 'Work on this',
         'addNote' => 'Add note',
         'close' => 'Close',
@@ -134,6 +136,8 @@ return [
         'showSystemDetails' => '显示元数据',
     ],
     'messages' => [
+        'saveBeforeAction' => '执行此操作前请先保存此任务的更改。',
+        'taskChanged' => '任务已更改。请重新加载数据后重试。',
         'confirmDeleteStep' => '永久删除此步骤及其笔记？',
         'stepsChanged' => '步骤顺序已更改。请重新加载面板后重试。',
         'stepOrderSaved' => '步骤顺序已更新。',

@@ -7,6 +7,7 @@
     <div class="modal fade transfer-modal manager-work-modal projects-related-modal <?= $projectAction === 'task' ? 'task-modal-complete' : ''; ?>" id="projects-add-<?= $projectAction; ?>-modal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="projects-add-<?= $projectAction; ?>-title" aria-hidden="true" data-project-action-modal data-save-label="<?= esc(lang('backend/projects.buttons.sendData'), 'attr'); ?>" data-project-action-kind="<?= $projectAction; ?>" data-draft-mode="<?= in_array($action ?? '', ['add','edit'],true) ? 'true' : 'false'; ?>" data-add-title="<?= esc(lang('backend/' . ($projectAction === 'task' ? 'tasks' : 'notes') . '.titles.add'), 'attr'); ?>" data-edit-title="<?= esc(lang('backend/' . ($projectAction === 'task' ? 'tasks' : 'notes') . '.titles.edit'), 'attr'); ?>" data-project-uuid="<?= esc($project->uuid ?? '', 'attr'); ?>" data-project-name="<?= esc($project->name ?? '', 'attr'); ?>" data-no-changes="<?= esc(lang('backend/projects.messages.noDataChanged'), 'attr'); ?>" data-save-error="<?= esc(lang('backend/projects.messages.saveError'), 'attr'); ?>" data-save-notice="<?= esc(lang('backend/projects.messages.saveNotice'), 'attr'); ?>">
         <div class="modal-dialog modal-dialog-centered transfer-export-dialog">
             <div class="modal-content shadow">
+                <?php if ($projectAction === 'task'): ?><form novalidate id="getImages-projects-task"></form><?php endif; ?>
                 <form novalidate method="post" data-project-action-form>
                     <div class="modal-header">
                         <div>
@@ -27,13 +28,14 @@
                         </div>
                         <?php endif; ?>
                         <?php if ($projectAction === 'task'): ?>
-                            <?= view(\Modules\Backend\Tasks\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'projects-task', 'task' => null, 'taskOwnerName' => $project->name ?? '', 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
+                            <?= view(\Modules\Backend\Tasks\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'projects-task', 'taskImagesPartial'=>\Modules\Backend\Template\Config\Views::TASK_MODAL_IMAGES_PARTIAL, 'taskImagesModule'=>'projects', 'task' => null, 'taskOwnerName' => $project->name ?? '', 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
                         <?php else: ?>
                             <?= view(\Modules\Backend\Notes\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'projects-note', 'note' => null], ['saveData' => false]); ?>
                         <?php endif; ?>
-                        <div class="app-text-danger fw-bold small" data-work-form-errors role="status"></div>
+                        <?php if ($projectAction !== 'task'): ?><div class="app-text-danger fw-bold small" data-work-form-errors role="status"></div><?php endif; ?>
                     </div>
                     <div class="modal-footer">
+                        <?php if ($projectAction === 'task'): ?><div class="app-text-danger fw-bold small" data-work-form-errors role="status"></div><?php endif; ?>
                         <button type="button" class="btn btn-sm app-btn-secondary" data-modal-reset><i class="fa-solid fa-arrow-rotate-left me-1" aria-hidden="true"></i><?= ui_text('backend/projects.buttons.resetData', [], false); ?></button>
                         <button type="submit" class="btn btn-sm app-btn-success"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i><span data-project-action-submit-label><?= ui_text(($draftMode ?? false) ? 'backend/projects.draft.addButton' : 'backend/projects.buttons.sendData', [], false); ?></span></button>
                     </div>

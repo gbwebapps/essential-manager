@@ -1,6 +1,6 @@
 <?php $workable = $task->deleted_at === null && $task->owner_deleted_at === null && $task->archived_at === null; ?>
 <?php if (empty($taskNotes)): ?>
-    <?php if (empty($notesForStep)): ?><p class="small app-text-muted px-3 py-2 mb-0"><?= ui_text('backend/tasks.related.noNotes', [], false); ?></p><?php endif; ?>
+    <?php if (empty($notesForStep)): ?><p class="small app-text-muted mb-0"><?= ui_text('backend/tasks.related.noNotes', [], false); ?></p><?php endif; ?>
 <?php else: ?>
     <?php foreach ($taskNotes as $note): ?>
         <?php $collapseId = 'task-note-' . $note->uuid; $record = ['uuid' => $note->uuid, 'content' => $note->content, 'step_uuid' => $note->step_uuid ?? '']; ?>

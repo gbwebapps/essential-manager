@@ -1,7 +1,9 @@
+import { ScopedGeneralDataManager as GeneralDataManager } from './ScopedGeneralDataManager.js';
+import { PanelFormState } from './PanelFormState.js';
 import { updateNavigationCounts } from './ManagerFeedback.js';
-import { initTaskSteps } from './TaskSteps.js';
-import { urlbase, action, markUnsavedClean, initOffcanvasAutoClose, initRangeDatePicker } from './backend.js';
-import { ListManager, AddManager, EditManager, DeleteManager, GeneralDataManager, MetaDataManager } from './modules/Crud.js';
+import { initTaskSteps, refreshTaskSteps } from './TaskSteps.js';
+import { urlbase, action, apiFetch, showAlert, smoothReplace, markUnsavedClean, initOffcanvasAutoClose, initRangeDatePicker } from './backend.js';
+import { ListManager, AddManager, EditManager, DeleteManager, MetaDataManager } from './modules/Crud.js';
 
 const actions = {
     showAll: function() {
@@ -74,14 +76,48 @@ const actions = {
 };
 
 function initPanels() {
-    new GeneralDataManager({ url: urlbase + 'backend/checklists/getGeneralData', formSelector: '#getGeneralData' }, { onGeneralDataAfter: initChecklistSteps }).init();
+    let snapshot=null;
+    new GeneralDataManager({url:urlbase+'backend/checklists/getGeneralData',formSelector:'#getGeneralData',acceptResponse:()=>action!=='edit'||snapshot===panelState?.snapshot('general')}, {
+        onGeneralDataBefore: async()=>{ if (EditManager.instances.get('#checklists-edit')?.isSubmitting) return false; if (action==='edit') { if (!await panelState.confirm('general')) return false; snapshot=panelState.snapshot('general'); } },
+        onGeneralDataAfter: ()=>panelState?.rebase('general')
+    }).init();
     new MetaDataManager({ url: urlbase + 'backend/checklists/getMetaData', formSelector: '#getMetaData' }).init();
 }
 
 
+let panelState=null;
 function initChecklistSteps() {
     const form = document.querySelector('#checklists-add, #checklists-edit');
     if (form) initTaskSteps(form);
+    if (panelState?.form !== form) {
+        panelState?.destroy();
+        panelState=form?.id==='checklists-edit'?new PanelFormState(form,{general:'#generalData',steps:'[data-checklist-steps-panel]'}):null;
+    }
 }
+
+/** Reload dei soli passi, senza ricreare il form o alterare nome e descrizione. */
+document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-checklist-steps-reload]');
+    const panel=button?.closest('[data-checklist-steps-panel]');
+    if (!panel || button.disabled || panel.dataset.loading==='true' || EditManager.instances.get('#checklists-edit')?.isSubmitting) return;
+    const editing=panel.dataset.context==='edit';
+    panel.dataset.loading='true';
+    try {
+        if (editing && !await panelState.confirm('steps')) return;
+        const snapshot=editing?panelState.snapshot('steps'):null;
+        const uuid=document.getElementById('uuid')?.value || document.querySelector('#getGeneralData [name=uuid]')?.value;
+        const body=new FormData();body.set('uuid',uuid);body.set('context',editing?'edit':'show');
+        const response=await apiFetch(urlbase+'backend/checklists/getSteps',{method:'POST',body,loader:button});const data=await response.json();
+        if (data.result!==true) { showAlert('danger',data.message);return; }
+        if (!panel.isConnected || (editing && snapshot!==panelState.snapshot('steps'))) return;
+        const holder=document.createElement('template');holder.innerHTML=data.output;
+        const next=holder.content.querySelector('[data-checklist-steps-panel]');
+        if (!next) throw new Error('Invalid checklist steps response');
+        await smoothReplace(panel,next.innerHTML);
+        if (editing) { refreshTaskSteps(panel); panelState.rebase('steps'); }
+    } catch (_) { showAlert('danger',document.getElementById('js-i18n-errors')?.dataset.errRequest || ''); }
+    finally { delete panel.dataset.loading; }
+});
+
 initChecklistSteps();
 if (actions[action]) actions[action]();

@@ -21,6 +21,15 @@ class Registrar
         ];
     }
 
+    /** @return array Controlli del dominio Tasks applicati alle sole richieste immagini dei task. */
+    public static function Filters(): array
+    {
+        return [
+            'aliases'=>['taskImages'=>\Modules\Backend\Tasks\Filters\TaskImagesFilter::class],
+            'filters'=>['taskImages'=>['before'=>['backend/galleryOne/*']]],
+        ];
+    }
+
     public static function Routing(): array
     {
         return ['routeFiles' => [__DIR__ . '/Routes.php']];

@@ -1,3 +1,4 @@
+<form novalidate id="getImages"></form>
 <!-- Struttura principale del form di aggiornamento (Partial) -->
 
 <!-- Form per aggiornamento dati generali -->
@@ -27,6 +28,8 @@
                     <?= $this->include(\Modules\Backend\Applications\Config\Views::EDIT_GENERAL_DATA_PARTIAL, $this->data); ?>
                 </div>
                 <!-- End General Data -->
+
+                <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'applications','imageOwner'=>$application ?? null,'editing'=>true,'standalone'=>false,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
 
                 <!-- UUID -->
                 <input type="hidden" name="uuid" id="uuid" value="<?= esc($application->uuid, 'attr'); ?>">

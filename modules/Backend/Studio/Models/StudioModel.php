@@ -98,7 +98,10 @@ class StudioModel extends BackendModel
                 (select count(*) from notes n where n.deleted_at is null and (n.task_uuid=tasks.uuid or n.step_uuid in (select uuid from task_steps where task_uuid=tasks.uuid))) note_count', false);
         endif;
         $records=$query->orderBy('created_at',$state['direction'])->orderBy('id',$state['direction'])->get(self::PAGE_SIZE,($state['page']-1)*self::PAGE_SIZE)->getResult();
-        if ($kind === 'tasks'): model(StudioReferencesModel::class)->attach($records); endif;
+        if ($kind === 'tasks'):
+            model(StudioReferencesModel::class)->attach($records);
+            \Modules\Backend\Template\Libraries\ListImages::attach($records, $this->db);
+        endif;
         return ['records'=>$records, 'state'=>$state, 'pagination'=>['page'=>$state['page'],'limit'=>self::PAGE_SIZE,'totalRows'=>$total]];
     }
 
@@ -115,7 +118,9 @@ class StudioModel extends BackendModel
     public function getTask(string $uuid): ?object
     {
         $result=model(TasksModel::class)->getByUUID($uuid);
-        return $result['result'] && (int)$result['row']->is_studio===1 && $result['row']->deleted_at===null ? $result['row'] : null;
+        $task = $result['result'] && (int)$result['row']->is_studio===1 && $result['row']->deleted_at===null ? $result['row'] : null;
+        if ($task): \Modules\Backend\Template\Libraries\ListImages::attach([$task], $this->db); endif;
+        return $task;
     }
 
     /**
@@ -135,8 +140,8 @@ class StudioModel extends BackendModel
                 if ( ! $result['result']): $this->db->transRollback(); return $result; endif;
             endforeach;
             if ( ! $this->db->transStatus()): throw new \RuntimeException('Studio task deletion failed.'); endif;
-            $this->db->transCommit();
-            StudioTaskImagesModel::removeTaskFiles($uuid);
+            if (! $this->db->transCommit()): throw new \RuntimeException('Studio task deletion commit failed.'); endif;
+            \Modules\Backend\Tasks\Models\TaskImagesModel::removeTaskFiles($uuid);
             return $result;
         } catch (\Throwable $error) {
             $this->db->transRollback(); $this->db->resetTransStatus();

@@ -59,6 +59,7 @@ return [
         'allRecords' => 'All',
     ],
     'labels' => [
+        'images' => 'Images',
         'noSteps' => 'No steps',
         'stepsCount' => '%s of %s',
         'step' => 'Step',
@@ -112,6 +113,7 @@ return [
         'removeStep' => 'Remove step',
         'complete' => 'Complete task',
         'reopen' => 'Reopen task',
+        'workWith' => 'Work on this',
         'work' => 'Work on this',
         'addNote' => 'Add note',
         'close' => 'Close',
@@ -134,6 +136,8 @@ return [
         'showSystemDetails' => 'Show metadata',
     ],
     'messages' => [
+        'saveBeforeAction' => 'Save changes to this task before using this action.',
+        'taskChanged' => 'The task has changed. Reload the data and try again.',
         'confirmDeleteStep' => 'Permanently delete this step and its notes?',
         'stepsChanged' => 'The step order has changed. Reload the panel and try again.',
         'stepOrderSaved' => 'Step order updated.',

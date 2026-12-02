@@ -9,5 +9,5 @@
 ?>
 <div class="task-modal-note-group" data-modal-note-group data-initial-notes="<?= esc(json_encode($editorNotes, JSON_THROW_ON_ERROR), 'attr'); ?>" <?= ($noteGroupForStep ?? true) ? 'data-step-note-items' : ''; ?>>
     <div data-modal-note-list></div>
-    <div class="app-text-danger fw-bold small" data-modal-note-errors aria-live="polite"></div>
+    <div class="app-text-danger fw-bold small" data-modal-note-errors aria-live="polite" hidden></div>
 </div>

@@ -1,3 +1,6 @@
+import { OwnerTaskActions } from './OwnerTaskActions.js';
+import { OwnerTaskImages } from './OwnerTaskImages.js';
+import { initOwnerImages } from './OwnerImages.js';
 import { disposeNoteCollapses } from './NoteCollapse.js';
 import { initOwnerStepActions } from './OwnerStepActions.js';
 import { fillTaskSteps } from './TaskSteps.js';
@@ -9,7 +12,10 @@ import { setControlValue } from '../components/TomSelect.js';
 import { ListManager, AddManager, EditManager, DeleteManager, GeneralDataManager, MetaDataManager } from './modules/Crud.js';
 
 let projectDraft = null;
+let projectTaskImages = null;
+let ownerImages = { imagePreviewManager: null, galleryOneManager: null };
 let refreshStepSorters = () => {};
+let refreshTaskActions = () => {};
 
 const actions = {
     showAll: function() {
@@ -52,11 +58,13 @@ const actions = {
     },
 
     add: function() {
+        ownerImages = initOwnerImages('projects', () => projectDraft);
         new AddManager({
             url: urlbase + 'backend/projects/add',
             formSelector: '#projects-add',
             resetSelector: '#add-reset',
-            containerId: 'add-projects-container'
+            containerId: 'add-projects-container',
+            ...ownerImages
         }, {
             onAddBefore: formData => projectDraft.appendTo(formData),
             onResetAfter: data => { projectDraft.reset(); updateNavigationCounts(data); },
@@ -65,17 +73,19 @@ const actions = {
     },
 
     edit: function() {
+        ownerImages = initOwnerImages('projects', () => projectDraft);
         new EditManager({
             url: urlbase + 'backend/projects/edit',
             formSelector: '#projects-edit',
             refreshSelector: '#edit-refresh',
-            containerId: 'edit-projects-container'
+            containerId: 'edit-projects-container',
+            ...ownerImages
         }, {
             onEditBefore: formData => {
-                if (document.querySelector('[data-owner-step-sort][aria-busy=true], [data-project-action-form][data-saving=true]')) return false;
+                if (document.querySelector('[data-owner-step-sort][aria-busy=true], [data-project-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]')) return false;
                 projectDraft.appendTo(formData);
             },
-            onRefreshBefore: () => !document.querySelector('[data-owner-step-sort][aria-busy=true], [data-project-action-form][data-saving=true]'),
+            onRefreshBefore: () => !document.querySelector('[data-owner-step-sort][aria-busy=true], [data-project-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]'),
             onRefreshAfter: () => { projectDraft.hydrate(); markUnsavedClean(document.querySelector('#projects-edit')); },
             onEditAfter: updateNavigationCounts
         }).init();
@@ -83,6 +93,7 @@ const actions = {
     },
 
     show: function() {
+        ownerImages = initOwnerImages('projects', () => projectDraft);
         initPanels();
     }
 };
@@ -96,17 +107,20 @@ function initProjectActions() {
     document.querySelectorAll('[data-project-action-modal]').forEach(modal => {
         const form = modal.querySelector('[data-project-action-form]');
         const taskEditor = new TaskModalEditor(form);
+        const taskImages = modal.dataset.projectActionKind === 'task' ? new OwnerTaskImages(modal, 'projects', () => projectDraft?.updateDirty(), (uuid, count) => projectDraft?.updateTaskImageCount(uuid, count)) : null;
+        if (taskImages) { projectTaskImages = taskImages; if (projectDraft) projectDraft.taskImages = taskImages; }
         let resetRecord = null;
         let contextUuid = '';
         let contextName = '';
 
         /** Ripristina i campi iniziali mantenendo UUID, contesto e identità della bozza. */
-        const resetForm = () => {
+        const resetForm = (keepGallery = false) => {
             if (form.dataset.saving === 'true') return;
             const record = resetRecord;
             form.reset();
             form.dataset.draftId = record?.draftId || '';
             taskEditor.reset(record);
+            taskImages?.reset(record, contextUuid, Boolean(projectDraft), keepGallery);
             showModalMessages(form, modal.querySelector('[data-project-action-feedback]'), projectDraft ? projectDraft.text('notice') : modal.dataset.saveNotice);
             modal.querySelector('[data-project-action-submit-label]').textContent = projectDraft ? projectDraft.text(record ? 'updateButton' : 'addButton') : modal.dataset.saveLabel;
             modal.querySelector('.modal-title').textContent = record ? modal.dataset.editTitle : modal.dataset.addTitle;
@@ -123,9 +137,9 @@ function initProjectActions() {
             if (contextField instanceof HTMLInputElement) contextField.value = contextName;
             else if (contextField) contextField.textContent = contextName;
         };
-        modal.querySelector('[data-modal-reset]').addEventListener('click', resetForm);
+        modal.querySelector('[data-modal-reset]').addEventListener('click', () => resetForm(true));
         modal.addEventListener('show.bs.modal', event => {
-            if (form.dataset.saving === 'true' || EditManager.instances.get('#projects-edit')?.isSubmitting || document.querySelector('[data-owner-step-sort][aria-busy=true]')) { event.preventDefault(); return; }
+            if (form.dataset.saving === 'true' || EditManager.instances.get('#projects-edit')?.isSubmitting || document.querySelector('[data-owner-step-sort][aria-busy=true], [data-owner-steps-busy=true]')) { event.preventDefault(); return; }
             taskEditor.cancel();
             const trigger = event.relatedTarget;
             const panel = trigger?.closest('[data-project-related-panel]');
@@ -153,7 +167,7 @@ function initProjectActions() {
             const draftMode = projectDraft && modal.dataset.draftMode === 'true';
             const kind = modal.dataset.projectActionKind;
             const body = new FormData(form);
-            if (kind === 'task') taskEditor.appendTo(body, action === 'edit');
+            if (kind === 'task') { taskEditor.appendTo(body, action === 'edit'); taskImages.append(body); }
             if (draftMode) {
                 if (action === 'edit') {
                     body.set('context', 'edit');
@@ -171,20 +185,22 @@ function initProjectActions() {
             controls.forEach(([control]) => { control.disabled = true; });
             const endpoint = draftMode ? (kind === 'task' ? 'validateTaskDraft' : 'validateNoteDraft') : (kind === 'task' ? 'saveTask' : 'saveNote');
             try {
-                const response = await apiFetch(urlbase + 'backend/projects/' + endpoint, { method: 'POST', body, loader: form.querySelector('[type="submit"]') });
+                const response = await apiFetch(urlbase + 'backend/projects/' + endpoint, { method: 'POST', body });
                 const data = await response.json();
                 if (draftMode && generation !== projectDraft.generation) return;
                 if (data.result !== true) {
                     showModalMessages(form, feedback, data.message || modal.dataset.saveError, data.changed === false ? 'neutral' : 'error', data.errors || {});
                     taskEditor.showErrors();
+                    taskImages?.showErrors(data.errors || {});
                     return;
                 }
                 if (draftMode) {
-                    if ( ! projectDraft.hasChanges(kind, data.data, draftId)) {
+                    if ( ! projectDraft.hasChanges(kind, data.data, draftId) && !taskImages?.hasChanges(draftId)) {
                         showModalMessages(form, feedback, modal.dataset.noChanges);
                         return;
                     }
                     form.dataset.draftId = projectDraft.upsert(kind, data.data, draftId, data.previewOutput);
+                    taskImages?.commit(form.dataset.draftId);
                     resetRecord = { ...structuredClone(data.data), draftId: form.dataset.draftId };
                     modal.querySelector('[data-project-action-submit-label]').textContent = projectDraft.text('updateButton');
                     showModalMessages(form, feedback, projectDraft.text('updatedFeedback'), 'success');
@@ -197,6 +213,7 @@ function initProjectActions() {
                     updateNavigationCounts(data);
                     if (kind === 'task') {
                         taskEditor.reset(record);
+                        taskImages?.reset(record, contextUuid);
                         setControlValue(form.elements.namedItem('status'), record.status);
                         form.querySelectorAll('input, textarea, select, button').forEach(control => {
                             if ( ! controls.some(([existing]) => existing === control)) controls.push([control, control.disabled]);
@@ -301,11 +318,13 @@ async function replaceRelatedPanel(container, output) {
 
 if (['add', 'edit'].includes(action)) {
     projectDraft = new ProjectDraft({
+        onStateChange: () => refreshTaskActions(),
+        hasExternalChanges: () => Boolean(ownerImages.imagePreviewManager?.files.length || projectTaskImages?.hasPending(projectDraft?.items.task)),
         replacePanel: replaceRelatedPanel,
         isBusy: () => Boolean(EditManager.instances.get('#projects-edit')?.isSubmitting),
         resetModals: () => {
             document.querySelectorAll('[data-project-action-modal]').forEach(modal => {
-                const form = modal.querySelector('form');
+                const form = modal.querySelector('[data-project-action-form]');
                 form.reset();
                 form.dataset.draftId = '';
                 fillTaskSteps(form.querySelector('[data-task-steps]'));
@@ -343,10 +362,16 @@ document.addEventListener('submit', async event => {
     }
 });
 
+const ownerTaskActions = new OwnerTaskActions({
+    module: 'projects', getDraft: () => projectDraft, replacePanel: replaceRelatedPanel,
+    isBlocked: () => Boolean(EditManager.instances.get('#projects-edit')?.isSubmitting || document.querySelector('[data-project-action-form][data-saving=true], [data-owner-step-sort][aria-busy=true], .modal.show'))
+});
+refreshTaskActions = () => ownerTaskActions.refresh();
+
 initRelatedPanels();
 initProjectActions();
 refreshStepSorters = initOwnerStepActions('[data-project-related-panel="task"]', reloadRelatedPanel, {
-    sorting: true, isBlocked: () => Boolean(EditManager.instances.get('#projects-edit')?.isSubmitting || document.querySelector('[data-project-action-form][data-saving=true]')),
+    sorting: true, isBlocked: () => Boolean(EditManager.instances.get('#projects-edit')?.isSubmitting || document.querySelector('[data-project-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]')),
     stageOrder: (list, rows) => projectDraft.stageTaskOrder(list, rows)
 });
 

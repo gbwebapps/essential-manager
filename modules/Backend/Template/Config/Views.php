@@ -7,6 +7,11 @@ use CodeIgniter\Config\BaseConfig;
 /** Viste condivise esclusivamente dai moduli applicativi di Manager. */
 class Views extends BaseConfig
 {
+    public const OWNER_TASK_ACTIONS_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\ownerTaskActionsPartial';
+    public const TASK_MODAL_IMAGES_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\taskModalImagesPartial';
+    public const LIST_COVER_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\listCoverPartial';
+    public const IMAGE_LAYOUT_STYLE_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\imageLayoutStylePartial';
+    public const ENTITY_IMAGES_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\entityImagesPartial';
     public const DASHBOARD_VIEW = 'Modules\\Backend\\Template\\Views\\dashboardView';
     public const DASHBOARD_STYLE_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\dashboard\\stylePartial';
     public const DASHBOARD_TASK_PARTIAL = 'Modules\\Backend\\Template\\Views\\partials\\dashboard\\taskPartial';

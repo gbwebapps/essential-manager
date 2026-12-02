@@ -13,6 +13,7 @@ $routes->group('backend',['filter'=>'authorization'],function($routes){
         $routes->get('edit/(:uuid)','\Modules\Backend\Tasks\Controllers\TasksController::edit/$1',['filter'=>'permission:tasks_edit']);
         $routes->post('edit','\Modules\Backend\Tasks\Controllers\TasksController::edit',['filter'=>'permission:tasks_edit']);
         $routes->get('show/(:uuid)','\Modules\Backend\Tasks\Controllers\TasksController::show/$1',['filter'=>'permission:tasks_show']);
+        $routes->post('saveImages','\Modules\Backend\Tasks\Controllers\TasksController::saveImages',['filter'=>'permission:tasks_edit']);
         $routes->post('getGeneralData','\Modules\Backend\Tasks\Controllers\TasksController::getGeneralData',['filter'=>'permission:tasks_show,tasks_edit']);
         $routes->post('getSteps','\Modules\Backend\Tasks\Controllers\TasksController::getSteps',['filter'=>'permission:tasks_show,tasks_edit']);
         $routes->post('addStep','\Modules\Backend\Tasks\Controllers\TasksController::addStep',['filter'=>'permission:tasks_edit']);

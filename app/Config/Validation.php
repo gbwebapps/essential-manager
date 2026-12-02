@@ -37,6 +37,7 @@ class Validation extends BaseConfig
         \App\Validation\Frontend\AuthRules::class, 
         AdminsRules::class, 
         ImagesRules::class, 
+        \App\Validation\Backend\DocumentsRules::class, 
         SettingsRules::class, 
         GroupsRules::class, 
     ];

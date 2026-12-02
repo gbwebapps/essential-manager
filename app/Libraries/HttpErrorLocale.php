@@ -75,6 +75,10 @@ class HttpErrorLocale
      */
     private static function backendPreference(IncomingRequest $request, bool $canOpenSession): ?string
     {
+        if ( ! config(\Config\Backend\Features::class)->languageEnabled):
+            return null;
+        endif;
+
         $preferences = $_SESSION[InterfacePreferences::SESSION_KEY] ?? null;
         if ($preferences === null && $canOpenSession && session_status() === PHP_SESSION_NONE && ! headers_sent()):
             $config = clone config(Session::class);

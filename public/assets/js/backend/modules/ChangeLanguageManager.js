@@ -9,9 +9,12 @@ export class ChangeLanguageManager extends LocalizedBindings {
         super();
         ChangeLanguageManager.instance = this;
         this.root = document.getElementById('interface-preferences');
+        this.enabled = Boolean(this.root?.querySelector('#interface-language-dropdown'));
         this.messages = new Map();
         this.pending = false;
         this.localeLoads = new Map();
+
+        if (!this.enabled) return;
 
         document.addEventListener('click', event => {
             const button = event.target.closest('[data-interface-language]');
@@ -106,6 +109,7 @@ export class ChangeLanguageManager extends LocalizedBindings {
     }
 
     async change(language) {
+        if (!this.enabled) return;
         if (!['en', 'it', 'es', 'fr', 'de', 'zh'].includes(language)) return;
         if (this.pending) { this.nextLanguage = language; return; }
         if (language === document.documentElement.lang) return;

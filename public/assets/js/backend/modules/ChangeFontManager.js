@@ -6,8 +6,11 @@ export class ChangeFontManager {
         if (ChangeFontManager.instance) return ChangeFontManager.instance;
         ChangeFontManager.instance = this;
         this.root = document.getElementById('interface-preferences');
+        this.enabled = Boolean(this.root?.querySelector('#interface-font-dropdown'));
         this.fonts = JSON.parse(this.root?.dataset.fonts || '{}');
         this.pending = false;
+
+        if (!this.enabled) return;
 
         document.addEventListener('click', event => {
             const button = event.target.closest('[data-interface-font]');
@@ -56,6 +59,7 @@ export class ChangeFontManager {
     }
 
     async change(font) {
+        if (!this.enabled) return;
         if (!Object.hasOwn(this.fonts, font)) return;
         if (this.pending) { this.nextFont = font; return; }
         if (font === this.getActiveFont()) return;

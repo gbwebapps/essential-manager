@@ -45,6 +45,14 @@ $routes->group('backend', function($routes) {
             $routes->match(['GET', 'POST'], 'edit', '\App\Controllers\Backend\AccountController::edit');
             $routes->match(['GET', 'POST'], 'permissions', '\App\Controllers\Backend\AccountController::permissions');
             $routes->get('images', '\App\Controllers\Backend\AccountController::images');
+            $routes->get('documents', '\App\Controllers\Backend\AccountController::documents');
+
+            $routes->group('documents', function($routes) {
+                $routes->post('showList', '\App\Controllers\Backend\Components\DocumentsController::showList/account');
+                $routes->post('saveDocuments', '\App\Controllers\Backend\Components\DocumentsController::saveDocuments/account');
+                $routes->post('deleteDocument', '\App\Controllers\Backend\Components\DocumentsController::deleteDocument/account');
+                $routes->get('download/(:num)', '\App\Controllers\Backend\Components\DocumentsController::downloadCurrent/$1');
+            });
 
             $routes->group('uploadPreview', function($routes) {
                 $routes->post('saveImages', '\App\Controllers\Backend\Components\UploadPreviewController::saveImages');
@@ -111,6 +119,14 @@ $routes->group('backend', function($routes) {
         /* IMAGES PREVIEW */
         $routes->group('uploadPreview', ['filter' => 'authorization'], function($routes) {
             $routes->post('saveImages', '\App\Controllers\Backend\Components\UploadPreviewController::saveImages');
+        });
+
+        /* DOCUMENTS */
+        $routes->group('documents', ['filter' => 'authorization'], function($routes) {
+            $routes->post('showList', '\App\Controllers\Backend\Components\DocumentsController::showList');
+            $routes->post('saveDocuments', '\App\Controllers\Backend\Components\DocumentsController::saveDocuments');
+            $routes->post('deleteDocument', '\App\Controllers\Backend\Components\DocumentsController::deleteDocument');
+            $routes->get('download/(:segment)/(:segment)/(:num)', '\App\Controllers\Backend\Components\DocumentsController::download/$1/$2/$3');
         });
 
         /* GALLERY ONE */

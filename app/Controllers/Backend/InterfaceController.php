@@ -19,6 +19,10 @@ class InterfaceController extends BackendController
             return $this->jsonResponse(['result' => false], 400);
         endif;
 
+        if (in_array($key, ['language', 'theme', 'font'], true) && ! config(\Config\Backend\Features::class)->isInterfaceEnabled($key)):
+            return $this->jsonResponse(['result' => false], 403);
+        endif;
+
         try {
             $translations = $key === 'language' && in_array($value, config('App')->supportedLocales, true)
                 ? $preferences->translations($value)

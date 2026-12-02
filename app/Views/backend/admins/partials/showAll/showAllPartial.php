@@ -28,6 +28,10 @@
                                             <i class="fa-solid fa-paperclip"></i>
                                         </th>
 
+                                        <th style="width: 5%;" class="text-center" <?= ui_binding('backend/components/documents.title', 'title'); ?> title="<?= esc(lang('backend/components/documents.title'), 'attr'); ?>">
+                                            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                                        </th>
+
                                         <!-- Icona immagine -->
                                         <th style="width: 7.5%;" class="text-center">
                                             <i class="fa-solid fa-image"></i>
@@ -90,6 +94,10 @@
                                             <!-- Cella allegati (rowspan rimosso, aggiunto py-3 per altezza) -->
                                             <td class="align-middle text-center border-end fw-bold py-3">
                                                 <span class="badge app-bg-info admin-attachments-badge"><?= $admin->images_num; ?></span>
+                                            </td>
+
+                                            <td class="align-middle text-center border-end fw-bold py-3">
+                                                <span class="badge app-bg-info admin-attachments-badge"><?= (int) ($admin->documents_num ?? 0); ?></span>
                                             </td>
 
                                             <!-- Cella immagine (rowspan rimosso, aggiunto py-3 per altezza) -->
@@ -233,7 +241,7 @@
                                         <tr class="border-end border-start">
 
                                             <!-- Colspan 9 copre l'intera tabella. Nessun padding sul td per evitare scatti nell'animazione -->
-                                            <td colspan="9" class="p-0 border-0">
+                                            <td colspan="10" class="p-0 border-0">
                                                 
                                                 <!-- Contenitore collassabile puntato dal bottone -->
                                                 <div class="collapse" id="meta-<?= esc($admin->uuid, 'attr'); ?>">

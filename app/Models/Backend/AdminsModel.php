@@ -47,7 +47,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
      *
      * @var array
      */
-    protected array $addAllowedFields = ['firstname', 'lastname', 'email', 'phone', 'status', 'note', 'group_id', 'images'];
+    protected array $addAllowedFields = ['firstname', 'lastname', 'email', 'phone', 'status', 'note', 'group_id', 'images', 'documents'];
 
     /**
      * Whitelist dei campi consentiti per la modifica di un amministratore esistente.
@@ -55,7 +55,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
      *
      * @var array
      */
-    protected array $editAllowedFields = ['uuid', 'firstname', 'lastname', 'email', 'phone', 'status', 'note', 'group_id', 'permissions', 'images'];
+    protected array $editAllowedFields = ['uuid', 'firstname', 'lastname', 'email', 'phone', 'status', 'note', 'group_id', 'permissions', 'images', 'documents'];
 
     /**
      * Whitelist dei campi consentiti per l'eliminazione (Soft Delete) di un amministratore.
@@ -136,7 +136,8 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
      */
     protected ?string $getDataQuery = "select uuid, firstname, lastname, email, phone, status, superadmin, created_at, updated_at, resetted_at, suspended_at, deleted_at, restored_at,
                                         (select images.filename from images where images.entity_uuid = admins.uuid and images.entity = 'admins' and images.is_cover = 1 limit 1) as cover, 
-                                        (select count(*) from images where images.entity_uuid = admins.uuid and images.entity = 'admins') as images_num 
+                                        (select count(*) from images where images.entity_uuid = admins.uuid and images.entity = 'admins') as images_num,
+                                        (select count(*) from documents where documents.entity_uuid = admins.uuid and documents.entity = 'admins') as documents_num 
                                         from admins where 1 = 1";
 
     /**
@@ -340,6 +341,10 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
             'images' => [
                 'label' => lang('backend/admins.labels.images'),
                 'rules' => ['permit_empty', 'checkImages'] // checkImages[size:2048,ext:png|jpg|jpeg|webp]
+            ],
+            'documents' => [
+                'label' => lang('backend/components/documents.title'),
+                'rules' => ['permit_empty', 'checkDocuments']
             ]
         ];
     }
@@ -420,6 +425,10 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
             'images' => [
                 'label' => lang('backend/admins.labels.images'),
                 'rules' => ['permit_empty', 'checkImages'] // checkImages[size:2048,ext:png|jpg|jpeg|webp]
+            ],
+            'documents' => [
+                'label' => lang('backend/components/documents.title'),
+                'rules' => ['permit_empty', 'checkDocuments']
             ]
         ];
     }
@@ -985,6 +994,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
     public function add(array $posts, \CodeIgniter\HTTP\IncomingRequest $request, bool $manageTransaction = true, ?string $importUuid = null): array
     {
         $uuid = '';
+        $documentBatch = null;
 
         try 
         {
@@ -1035,11 +1045,18 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
                 $this->insertImages($filenames, $uuid, 'admins', 'add');
             endif;
 
+            if (! empty($posts['documents'])):
+                if (! $manageTransaction): throw new \LogicException('Import does not accept documents.'); endif;
+                $documentBatch = $this->getDocumentBatch();
+                $documentBatch->add('admins', $uuid, $posts['documents']);
+            endif;
+
             /* 3. Verifico eventuali errori SQL prima di fare il commit */
             if ($this->db->transStatus() === false):
                 if ($manageTransaction):
                     $this->db->transRollback();
                 endif;
+                $documentBatch?->rollback();
                 if ($manageTransaction):
                     \App\Libraries\ImageFileSystemService::removeAllImages('admins', $uuid);
                 endif;
@@ -1055,6 +1072,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
                 if ($manageTransaction):
                     $this->db->transRollback();
                 endif;
+                $documentBatch?->rollback();
                 if ($manageTransaction):
                     \App\Libraries\ImageFileSystemService::removeAllImages('admins', $uuid);
                 endif;
@@ -1063,13 +1081,16 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
 
             /* Se le query sono andate a buon fine, salvo definitivamente */
             if ($manageTransaction):
-                $this->db->transCommit();
+                $committed = $this->db->transCommit();
+                if ($documentBatch !== null && ! $committed): throw new \RuntimeException('Document transaction failed.'); endif;
+                $documentBatch?->commit();
             endif;
 
             $currentAdmin = service('authorization')->currentAdmin();
             log_admin_activity('ADD_ADMIN', 'admins', ui_message('backend/admins.audits.addAdmin', [esc($data['row']->firstname), esc($data['row']->lastname)], lang('backend/admins.audits.addAdmin')), $currentAdmin);
 
         } catch (\Throwable $e) {
+            $documentBatch?->rollback();
             
             if ($manageTransaction):
 
@@ -1137,6 +1158,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
     {
         $uploadedFilenames = [];
         $uploadUuid = '';
+        $documentBatch = null;
 
         try 
         {
@@ -1232,10 +1254,17 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
                 $this->insertImages($filenames, $posts['uuid'], 'admins', 'edit');
             endif;
 
+            if (! empty($posts['documents'])):
+                if (! $manageTransaction): throw new \LogicException('Import does not accept documents.'); endif;
+                $documentBatch = $this->getDocumentBatch();
+                $documentBatch->add('admins', $posts['uuid'], $posts['documents']);
+            endif;
+
             if ($this->db->transStatus() === false):
                 if ($manageTransaction):
                     $this->db->transRollback();
                 endif;
+                $documentBatch?->rollback();
                 $this->cleanupUploadedImages($uploadedFilenames, $uploadUuid);
                 log_message('error', lang('backend/admins.messages.editError'));
                 return ['result' => false, 'message' => lang('backend/admins.messages.editError')];
@@ -1243,7 +1272,9 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
 
             if ($manageTransaction):
 
-                $this->db->transCommit();
+                $committed = $this->db->transCommit();
+                if ($documentBatch !== null && ! $committed): throw new \RuntimeException('Document transaction failed.'); endif;
+                $documentBatch?->commit();
 
             endif;
 
@@ -1268,6 +1299,7 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
             ];
 
         } catch (\Throwable $e) {
+            $documentBatch?->rollback();
             if ($manageTransaction):
                 $this->db->transRollback();
             endif;
@@ -1412,6 +1444,8 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
      */
     public function hardDelete(array $posts): array
     {
+        $documentBatch = null;
+
         try 
         {
             /* Match dei posts con i campi consentiti */
@@ -1435,6 +1469,9 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
 
             $this->db->transBegin();
 
+            $documentBatch = $this->getDocumentBatch();
+            $documentBatch->remove('admins', $posts['uuid']);
+
             /* Eliminazione utente */
             $sql = "delete from admins where uuid = ?";
             $this->db->query($sql, [$posts['uuid']]);
@@ -1451,7 +1488,8 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
                 return ['result' => false, 'message' => lang('backend/admins.messages.hardDeleteError')];
             endif;
 
-            $this->db->transCommit();
+            if (! $this->db->transCommit()): throw new \RuntimeException('Document deletion transaction failed.'); endif;
+            $documentsCleaned = $documentBatch->commit();
 
             $currentAdmin = service('authorization')->currentAdmin();
             log_admin_activity('HARD_DELETE_ADMINS', 'admins', ui_message('backend/admins.audits.hardDeleteAdmin', [esc($data['row']->firstname), esc($data['row']->lastname)], lang('backend/admins.audits.hardDeleteAdmin')), $currentAdmin);
@@ -1465,9 +1503,14 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
 				];
 			endif;
 
+            if (! $documentsCleaned):
+                return ['result'=>true, 'cleanup'=>false, 'message'=>ui_message('backend/admins.messages.hardDeleteSuccess', [esc($data['row']->firstname), esc($data['row']->lastname)], lang('backend/admins.messages.hardDeleteSuccess')) . ' ' . lang('backend/components/documents.errors.cleanup')];
+            endif;
+
 			return ['result' => true, 'cleanup' => true, 'message' => ui_message('backend/admins.messages.hardDeleteSuccess', [esc($data['row']->firstname), esc($data['row']->lastname)], lang('backend/admins.messages.hardDeleteSuccess'))];
 
         } catch (\Throwable $e) {
+            $documentBatch?->rollback();
 
             /* Rollback incondizionato: se c'è un'eccezione, si annulla sempre */
             $this->db->transRollback();
@@ -2037,4 +2080,11 @@ class AdminsModel extends BackendModel implements ImportPersistenceInterface, Ex
         $sql = "delete from admins_permissions where admin_uuid = ? and permission in (" . implode(', ', array_fill(0, count($editable), '?')) . ")";
         $this->db->query($sql, array_merge([$admin_uuid], $editable));
     }
+
+    /** Crea il registro filesystem della transazione documenti corrente. */
+    protected function getDocumentBatch(): \App\Libraries\Documents\DocumentBatch
+    {
+        return new \App\Libraries\Documents\DocumentBatch($this->db);
+    }
+
 }

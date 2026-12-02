@@ -100,6 +100,11 @@ return [
 		'maxFileSize' => 'Maximale Dateigröße', 
 		'allowedExtensions' => 'Erweiterungen', 
 
+		'uploadDocumentRules' => 'Regeln für den Dokumentenupload', 
+		'documentsAllowedExtensions' => 'Dateierweiterungen', 
+		'documentsMaxFileSize' => 'Maximale Dateigröße', 
+		'documentsMaxFiles' => 'Maximale Anzahl an Dateien', 
+
 		'uploadImageRules' => 'Regelen für das Hochladen von Bildern', 
 		'dimensionsOriginal' => 'Bildabmessungen',
 		'dimensionsMedium' => 'Abmessungen der mittleren Vorschau',
@@ -141,6 +146,8 @@ return [
 		'resizeSmallX' => 'Breite der kleinen Vorschau eingeben...',
 		'resizeSmallY' => 'Höhe der kleinen Vorschau eingeben...',
 		'maxFileSize' => 'Maximale Dateigröße eingeben...',
+		'documentsMaxFiles' => 'Maximale Anzahl an Dateien eingeben...', 
+		'documentsMaxFileSize' => 'Maximale Dateigröße eingeben...',
 		'fromEmail' => 'Absender-E-Mail eingeben...', 
 		'fromName' => 'Absendername eingeben...', 
 		'recipients' => 'Standardempfänger eingeben...', 

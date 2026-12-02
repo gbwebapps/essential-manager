@@ -342,7 +342,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/gbwebapps/essential-framework.git",
-                "reference": "b6ef7199177e6f508db7ef4b558fdc965c549f43"
+                "reference": "e0033ba81eaf753bea310949a3b6cb511cb2d7c8"
             },
             "require": {
                 "codeigniter4/framework": "^4.7",
@@ -402,7 +402,7 @@
             "support": {
                 "source": "https://github.com/gbwebapps/essential-framework"
             },
-            "time": "2026-11-30T18:52:02+00:00"
+            "time": "2026-12-02T16:30:17+00:00"
         },
         {
             "name": "laminas/laminas-escaper",

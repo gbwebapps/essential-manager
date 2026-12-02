@@ -67,7 +67,7 @@ export class GroupsManager {
         /* 1. Intercettiamo solo la CHIUSURA del singolo gruppo per svuotarlo */
         this.listen('hidden.bs.collapse', e => {
             const subCollapse = e.target.closest('#groupsAccordion .accordion-collapse');
-            if (!subCollapse) return;
+            if (!subCollapse || e.target !== subCollapse) return;
 
             e.stopPropagation();
 

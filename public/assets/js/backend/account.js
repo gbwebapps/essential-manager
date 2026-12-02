@@ -7,6 +7,7 @@ import { EditManager, GetPermissionsManager, GetTokensManager, DeleteTokenManage
 /* Import componenti immagini */
 import { UploadPreviewImgManager } from './components/UploadPreview.js';
 import { GalleryOneManager } from './components/GalleryOne.js';
+import { DocumentsManager } from './components/Documents.js';
 
 const actions = {
     index: function() {}, 
@@ -36,6 +37,15 @@ const actions = {
         });
 
     }, 
+    documents: function() {
+
+        DocumentsManager.mountAll(document.getElementById('documents-account-container'), {
+            showListUrl: urlbase + 'backend/account/documents/showList',
+            saveDocumentsUrl: urlbase + 'backend/account/documents/saveDocuments',
+            deleteDocumentUrl: urlbase + 'backend/account/documents/deleteDocument'
+        });
+
+    },
     tokens: function() {
 
         const tokensManager = new GetTokensManager();

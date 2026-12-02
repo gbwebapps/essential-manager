@@ -80,6 +80,13 @@ class AccountController extends BackendController
                 'icon_2x' => '<i class="fa-solid fa-images fa-2x"></i>',
                 'route' => 'backend/account/images',
             ], 
+            'documents' => [
+                'title' => lang('backend/components/documents.title'),
+                'class' => 'col-12 col-md-6 col-lg-4 mb-4',
+                'icon' => '<i class="fa-solid fa-file-lines"></i>',
+                'icon_2x' => '<i class="fa-solid fa-file-lines fa-2x"></i>',
+                'route' => 'backend/account/documents',
+            ],
             'tokens' => [
                 'title' => lang('backend/account.leftMenu.tokens'),
                 'class' => 'col-12 col-md-6 col-lg-4 mb-4',
@@ -245,6 +252,22 @@ class AccountController extends BackendController
         $this->data['uuid'] = $this->currentAdmin->uuid;
 
         return $this->render('backend/account/imagesView', $this->data);
+    }
+
+    /** Documenti del solo amministratore autenticato, con salvataggio autonomo. */
+    public function documents(): string
+    {
+        $this->data['action'] = 'documents';
+        $this->data['documentEntity'] = 'admins';
+        $this->data['documentUuid'] = $this->currentAdmin->uuid;
+        $this->data['documents'] = model(\App\Models\Backend\Components\DocumentsModel::class)->forOwner('admins', $this->currentAdmin->uuid, $this->currentAdmin);
+        $this->data['documentDownloadUrl'] = base_url('backend/account/documents/download');
+        $this->data['standaloneDocuments'] = true;
+        $this->data['documentFirstPanel'] = true;
+        $this->data['canUploadDocuments'] = true;
+        $this->data['canDeleteDocuments'] = true;
+
+        return $this->render('backend/account/documentsView', $this->data);
     }
 
     /**

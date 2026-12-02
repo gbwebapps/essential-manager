@@ -68,6 +68,7 @@
                     <?= $this->include('backend/components/galleryOne/galleryOneView', $this->data); ?>
                 </div>
                 <!-- End Gallery One -->
+            <?= view('backend/components/documents/documentsView', ['documentEntity'=>'admins', 'documentUuid'=>$admin->uuid, 'documents'=>$documents ?? [], 'standaloneDocuments'=>false, 'canUploadDocuments'=>$admin->deleted_at === null, 'canDeleteDocuments'=>$admin->deleted_at === null], ['saveData'=>false]); ?>
 
                 <!-- Meta Data -->
                 <div class="card-header rounded-0 d-flex justify-content-between align-items-center" style="border-top: var(--bs-card-border-width) solid var(--bs-card-border-color);">

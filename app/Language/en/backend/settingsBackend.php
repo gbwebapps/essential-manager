@@ -100,6 +100,11 @@ return [
 		'maxFileSize' => 'Maximum file size', 
 		'allowedExtensions' => 'Extensions', 
 
+		'uploadDocumentRules' => 'Document upload rules', 
+		'documentsAllowedExtensions' => 'Extensions', 
+		'documentsMaxFileSize' => 'Maximum file size', 
+		'documentsMaxFiles' => 'Maximum number of files', 
+
 		'uploadImageRules' => 'Image upload rules', 
 		'dimensionsOriginal' => 'Image dimensions',
 		'dimensionsMedium' => 'Medium preview dimensions',
@@ -141,6 +146,8 @@ return [
 		'resizeSmallX' => 'Enter small preview width...',
 		'resizeSmallY' => 'Enter small preview height...',
 		'maxFileSize' => 'Enter maximum size...',
+		'documentsMaxFiles' => 'Enter maximum number of files...', 
+		'documentsMaxFileSize' => 'Enter maximum file size...',
 		'fromEmail' => 'Enter sender email...', 
 		'fromName' => 'Enter sender name...', 
 		'recipients' => 'Enter default recipients...', 

@@ -17,6 +17,7 @@
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     <?= $this->include('backend/template/interfacePreferencesPartial'); ?>
 
+                    <?php if (config(\Config\Backend\Features::class)->fullscreenEnabled): ?>
                     <!-- Attivazione modalità schermo intero -->
                     <li class="nav-item">
                         <a <?= ui_binding('backend/global.buttons.expandScreen', 'data-expand-text', [], true); ?> <?= ui_binding('backend/global.buttons.reduceScreen', 'data-reduce-text', [], true); ?> <?= ui_binding('backend/global.errors.fullscreenError', 'data-error-text', [], true); ?> <?= ui_binding('backend/global.buttons.expandScreen', 'aria-label', [], true); ?> <?= ui_binding('backend/global.buttons.expandScreen', 'title', [], true); ?> id="fullscreen-toggle" class="nav-link" href="#" role="button"
@@ -30,6 +31,8 @@
                             <span class="ms-1 fullscreen-toggle-text"><?= ui_text('backend/global.buttons.expandScreen', [], false); ?></span>
                         </a>
                     </li>
+
+                    <?php endif; ?>
 
                     <!-- Dropdown profilo utente -->
                     <li class="nav-item dropdown">

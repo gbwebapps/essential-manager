@@ -100,6 +100,11 @@ return [
 		'maxFileSize' => 'Peso máximo del archivo',
 		'allowedExtensions' => 'Extensiones',
 
+		'uploadDocumentRules' => 'Reglas de carga de documentos', 
+		'documentsAllowedExtensions' => 'Extensiones', 
+		'documentsMaxFileSize' => 'Tamaño máximo del archivo', 
+		'documentsMaxFiles' => 'Número máximo de archivos', 
+
 		'uploadImageRules' => 'Reglas de carga de imágenes',
 		'dimensionsOriginal' => 'Dimensiones de las imágenes',
 		'dimensionsMedium' => 'Dimensiones de las vistas previas medianas',
@@ -141,6 +146,8 @@ return [
 		'resizeSmallX' => 'Introduce el ancho de la vista previa pequeña...',
 		'resizeSmallY' => 'Introduce el alto de la vista previa pequeña...',
 		'maxFileSize' => 'Introduce la dimensión máxima...',
+		'documentsMaxFiles' => 'Introduce el número máximo de archivos...', 
+		'documentsMaxFileSize' => 'Introduce el tamaño máximo del archivo...',
 		'fromEmail' => 'Introduce el correo del remitente...',
 		'fromName' => 'Introduce el nombre del remitente...',
 		'recipients' => 'Introduce los destinatarios predeterminados...',

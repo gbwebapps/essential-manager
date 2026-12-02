@@ -270,9 +270,9 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 /* Font Awesome override */
-.fa-solid {
+/*.fa-solid {
     padding-right: .40rem;
-}
+}*/
 
 /* Custom style */
 .backend-nav-avatar-slot {

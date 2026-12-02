@@ -100,6 +100,11 @@ return [
 		'maxFileSize' => 'Peso massimo file', 
 		'allowedExtensions' => 'Estensioni', 
 
+		'uploadDocumentRules' => 'Regole caricamento documenti', 
+		'documentsAllowedExtensions' => 'Estensioni', 
+		'documentsMaxFileSize' => 'Peso massimo file', 
+		'documentsMaxFiles' => 'Numero massimo file', 
+
 		'uploadImageRules' => 'Regole caricamento immagini', 
 		'dimensionsOriginal' => 'Dimensioni immagini',
 		'dimensionsMedium' => 'Dimensioni anteprime medie',
@@ -141,6 +146,8 @@ return [
 		'resizeSmallX' => 'Inserisci larghezza anteprima piccola...',
 		'resizeSmallY' => 'Inserisci altezza anteprima piccola...',
 		'maxFileSize' => 'Inserisci dimensione massima...',
+		'documentsMaxFiles' => 'Inserisci numero massimo file...', 
+		'documentsMaxFileSize' => 'Inserisci dimensione massima...',
 		'fromEmail' => 'Inserisci email mittente...', 
 		'fromName' => 'Inserisci nominativo mittente...', 
 		'recipients' => 'Inserisci destinatari di default...', 

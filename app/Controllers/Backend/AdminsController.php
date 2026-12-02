@@ -33,6 +33,16 @@ class AdminsController extends BackendController
 		});
 	}
 
+    private function getUploadedDocuments(): array
+    {
+        return array_filter($this->request->getFileMultiple('documents') ?? [], static fn ($file): bool => $file->getError() !== UPLOAD_ERR_NO_FILE);
+    }
+
+    private function documentsForView(string $uuid): void
+    {
+        $this->data['documents'] = model(\App\Models\Backend\Components\DocumentsModel::class)->forOwner('admins', $uuid, $this->currentAdmin);
+    }
+
 	private function targetAccessError(array $record): ?ResponseInterface
 	{
 		if ($record['result'] === false):
@@ -176,7 +186,7 @@ class AdminsController extends BackendController
 
         if ($this->request->isAJAX() && $this->request->is('post')):
 
-            $posts = array_merge($this->request->getPost(), ['images' => $this->getUploadedImages()]);
+            $posts = array_merge($this->request->getPost(), ['images' => $this->getUploadedImages(), 'documents' => $this->getUploadedDocuments()]);
 
             if (isset($posts['action']) && $posts['action'] === 'reset'):
                 return $this->jsonResponse(['result' => true,'output' => view('backend/admins/partials/add/addPartial', $this->data)]);
@@ -185,7 +195,7 @@ class AdminsController extends BackendController
             $rules = $this->adminsModel->addValidationRules();
 
             if ( ! $this->validateData($posts, $rules)):
-                return $this->jsonResponse(['errors' => $this->validator->getErrors(), 'message' => lang('backend/admins.messages.validationErrors')]);
+                return $this->jsonResponse(['errors' => \App\Validation\Backend\DocumentsRules::formErrors($this->validator->getErrors()), 'message' => lang('backend/admins.messages.validationErrors')]);
             endif;
 
             $json = $this->adminsModel->add($posts, $this->request);
@@ -226,7 +236,7 @@ class AdminsController extends BackendController
 
         if ($this->request->isAJAX() && $this->request->is('post')):
 
-            $posts = array_merge($this->request->getPost(), ['images' => $this->getUploadedImages()]);
+            $posts = array_merge($this->request->getPost(), ['images' => $this->getUploadedImages(), 'documents' => $this->getUploadedDocuments()]);
 
             if(( ! isset($posts['uuid'])) || ( ! $this->regexp->validateUUID($posts['uuid']))):
                 return $this->jsonResponse(['result' => false, 'message' => lang('backend/admins.errors.uuid')]);
@@ -259,6 +269,7 @@ class AdminsController extends BackendController
 
                 $this->data['context'] = 'edit';
                 $this->data['images'] = $this->galleryOneModel->getImages(['entity' => 'admins', 'uuid' => $posts['uuid']]);
+                $this->documentsForView($posts['uuid']);
 
                 return $this->jsonResponse(['result' => true,'output' => view('backend/admins/partials/edit/editPartial', $this->data)]);
             endif;
@@ -270,7 +281,7 @@ class AdminsController extends BackendController
                 $rawErrors = $this->validator->getErrors();
 
                 /* Raggruppiamo i dot-permissions sotto la chiave unica 'permissions' per il DOM */
-                $cleanErrors = removeDotPermissions('permissions', $rawErrors);
+                $cleanErrors = \App\Validation\Backend\DocumentsRules::formErrors(removeDotPermissions('permissions', $rawErrors));
 
                 return $this->jsonResponse(['errors' => $cleanErrors, 'message' => lang('backend/admins.messages.validationErrors')]);
             endif;
@@ -302,6 +313,7 @@ class AdminsController extends BackendController
 
                 $this->data['context'] = 'edit';
                 $this->data['images'] = $this->galleryOneModel->getImages(['entity' => 'admins', 'uuid' => $posts['uuid']]);
+                $this->documentsForView($posts['uuid']);
                 
                 $json['output'] = view('backend/admins/partials/edit/editPartial', $this->data);
             endif;
@@ -341,6 +353,7 @@ class AdminsController extends BackendController
 
         $this->data['context'] = 'edit';
         $this->data['images'] = $this->galleryOneModel->getImages(['entity' => 'admins', 'uuid' => $uuid]);
+        $this->documentsForView($uuid);
 
         /* Caso Caricamento standard: passo le matrici separate alla vista */
         $this->data['group_perms'] = $this->adminsModel->getGroupPermissions((int) $admin['row']->group_id);
@@ -434,6 +447,7 @@ class AdminsController extends BackendController
 
         $this->data['context'] = 'show';
         $this->data['images'] = $this->galleryOneModel->getImages(['entity' => 'admins', 'uuid' => $uuid]);
+        $this->documentsForView($uuid);
 
         /* Struttura per mappare i gruppi e le eccezioni */
         $this->data['permissions'] = config(\Config\Backend\Permissions::class)->getPermissions();

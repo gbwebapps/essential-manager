@@ -160,6 +160,56 @@
                     </div>
                 </div>
 
+                <!-- Sezione 4: Regole di Caricamento documenti -->
+                <div class="row">
+                    <div class="col-12 mb-4">
+                        <div class="row g-0 app-bg-surface pt-2 ps-2 pe-2 border rounded-2">
+                            <div class="col-12 text-start">
+                                <h5><i class="fa-solid fa-file me-2"></i><?= ui_text('backend/settingsBackend.labels.uploadDocumentRules', [], false); ?></h5>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label for="upload_documentsMaxFileSize" class="form-label  mb-1 required-field"><i class="fa-solid fa-circle-arrow-down"></i> <?= ui_text('backend/settingsBackend.labels.documentsMaxFileSize', [], false); ?></label>
+                        <input <?= ui_binding('backend/settingsBackend.placeholders.documentsMaxFileSize', 'placeholder', [], false); ?> type="number" id="upload_documentsMaxFileSize" name="documentsMaxFileSize" class="form-control shadow-none" min="1" value="<?= esc($uploadSettings['documentsMaxFileSize']); ?>" placeholder="<?= lang('backend/settingsBackend.placeholders.documentsMaxFileSize'); ?>" aria-required="true">
+                        <div class="error_documentsMaxFileSize app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label for="upload_documentsAllowedExtensions" class="form-label  mb-1 required-field">
+                            <i class="fa-solid fa-circle-arrow-down"></i> <?= ui_text('backend/settingsBackend.labels.documentsAllowedExtensions', [], false); ?>
+                        </label>
+                        
+                        <!-- Trasformiamo l'input in una select multipla. L'attributo name termina con [] per inviare un array a PHP -->
+                        <select id="upload_documentsAllowedExtensions" name="documentsAllowedExtensions[]" class="tom-select shadow-none" multiple aria-required="true">
+                            <?php
+                            /* 
+                               Prendiamo la stringa salvata a database (es. "png|jpg|webp") 
+                               e la convertiamo in un array per verificare quali elementi selezionare di default 
+                            */
+                            $currentDocumentExtensions = ! empty($uploadSettings['documentsAllowedExtensions']) ? explode('|', $uploadSettings['documentsAllowedExtensions']) : [];
+                                
+                            /* Elenco delle estensioni comuni che vogliamo proporre nella selezione */
+                            $availableDocumentExtensions = ['odt', 'docx', 'pdf', 'txt', 'doc', 'rtf', 'xls', 'xlsx', 'csv', 'ppt', 'pptx'];
+                            ?>
+
+                            <?php foreach ($availableDocumentExtensions as $ext) : ?>
+                                <option value="<?= esc($ext); ?>" <?= in_array($ext, $currentDocumentExtensions, true) ? 'selected' : ''; ?>>
+                                    <?= esc(strtoupper($ext)); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        
+                        <div class="error_documentsAllowedExtensions app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label for="upload_documentsMaxFiles" class="form-label  mb-1 required-field"><i class="fa-solid fa-circle-arrow-down"></i> <?= ui_text('backend/settingsBackend.labels.documentsMaxFiles', [], false); ?></label>
+                        <input <?= ui_binding('backend/settingsBackend.placeholders.documentsMaxFiles', 'placeholder', [], false); ?> type="number" id="upload_documentsMaxFiles" name="documentsMaxFiles" class="form-control shadow-none" min="0" value="<?= esc($uploadSettings['documentsMaxFiles']); ?>" placeholder="<?= lang('backend/settingsBackend.placeholders.documentsMaxFiles'); ?>" aria-required="true">
+                        <div class="error_documentsMaxFiles app-text-danger fw-bold small pt-1" aria-live="polite">&nbsp;</div>
+                    </div>
+                </div>
 
                 <!-- Pulsanti di Controllo -->
                 <div class="row">

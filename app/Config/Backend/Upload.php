@@ -78,4 +78,13 @@ class Upload extends BaseConfig
 	 * @var string 
 	 */
 	public string $allowedExtensions = 'png|jpg|jpeg|webp';
+	
+    /** Limite documenti in KB, sovrascrivibile tramite Settings Backend\Upload. */
+    public int $documentsMaxFileSize = 5120;
+
+    /** Formati documentali abilitati; la validazione controlla anche MIME e struttura. */
+    public string $documentsAllowedExtensions = 'pdf|docx|odt';
+
+    /** Numero massimo di documenti per singolo invio. */
+    public int $documentsMaxFiles = 20;
 }

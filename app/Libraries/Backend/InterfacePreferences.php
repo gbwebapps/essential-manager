@@ -13,7 +13,11 @@ class InterfacePreferences
     {
         $preferences = session()->get(self::SESSION_KEY);
 
-        return is_array($preferences) ? $preferences : [];
+        $features = config(\Config\Backend\Features::class);
+
+        return is_array($preferences)
+            ? array_filter($preferences, static fn ($key): bool => $features->isInterfaceEnabled((string) $key), ARRAY_FILTER_USE_KEY)
+            : [];
     }
 
     public function language(): string
@@ -42,7 +46,7 @@ class InterfacePreferences
     {
         $allowed = $key === 'language' ? config('App')->supportedLocales : ($key === 'theme' ? self::THEMES : ($key === 'font' ? array_keys(self::FONTS) : []));
 
-        if ( ! in_array($value, $allowed, true)):
+        if ( ! config(\Config\Backend\Features::class)->isInterfaceEnabled($key) || ! in_array($value, $allowed, true)):
             throw new \InvalidArgumentException('Invalid interface preference.');
         endif;
 

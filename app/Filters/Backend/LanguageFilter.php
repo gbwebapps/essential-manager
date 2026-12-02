@@ -47,7 +47,8 @@ class LanguageFilter implements FilterInterface
         $isAuth = $path === 'backend/auth' || str_starts_with($path, 'backend/auth/');
         /* Il campo language dei Settings Frontend configura il sito, non la sessione amministrativa. */
         $isFrontendSettings = $path === 'backend/settingsFrontend' || str_starts_with($path, 'backend/settingsFrontend/');
-        $requestedLanguage = $isFrontendSettings ? null : $request->getPost('language');
+        $languageEnabled = config(\Config\Backend\Features::class)->languageEnabled;
+        $requestedLanguage = $isFrontendSettings || ! $languageEnabled ? null : $request->getPost('language');
 
         if (
             is_string($requestedLanguage)
@@ -56,7 +57,7 @@ class LanguageFilter implements FilterInterface
         ):
             $activeLanguage = $requestedLanguage;
         else:
-            $temporaryPreferences = ($isBackend && ! $isAuth)
+            $temporaryPreferences = ($isBackend && ! $isAuth && $languageEnabled)
                 ? session()->get(\App\Libraries\Backend\InterfacePreferences::SESSION_KEY)
                 : [];
             $temporaryLanguage = is_array($temporaryPreferences) ? ($temporaryPreferences['language'] ?? null) : null;

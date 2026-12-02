@@ -13,6 +13,18 @@ class Features extends BaseConfig
     /** Abilita la consultazione e gestione amministrativa dei messaggi ricevuti. */
     public bool $contactsEnabled = false;
 
+    /** Abilita il cambio temporaneo della lingua nel backend. */
+    public bool $languageEnabled = true;
+
+    /** Abilita il cambio temporaneo del carattere nel backend. */
+    public bool $characterEnabled = true;
+
+    /** Abilita il cambio temporaneo del tema nel backend. */
+    public bool $themeEnabled = true;
+
+    /** Abilita il comando del backend per lo schermo intero. */
+    public bool $fullscreenEnabled = true;
+
     /**
      * Legge esclusivamente i flag backend dell'installazione corrente.
      * @return void
@@ -23,6 +35,21 @@ class Features extends BaseConfig
 
         $this->usersEnabled = (bool) env('users.backend.enabled', false);
         $this->contactsEnabled = (bool) env('contacts.backend.enabled', false);
+        $this->languageEnabled = (bool) env('language.backend.enabled', true);
+        $this->characterEnabled = (bool) env('character.backend.enabled', true);
+        $this->themeEnabled = (bool) env('theme.backend.enabled', true);
+        $this->fullscreenEnabled = (bool) env('fullscreen.backend.enabled', true);
+    }
+
+    /** Indica se una preferenza rapida può essere modificata, anche tramite richieste dirette. */
+    public function isInterfaceEnabled(string $preference): bool
+    {
+        return match ($preference) {
+            'language' => $this->languageEnabled,
+            'font' => $this->characterEnabled,
+            'theme' => $this->themeEnabled,
+            default => false,
+        };
     }
 
     /**

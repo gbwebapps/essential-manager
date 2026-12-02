@@ -9,6 +9,7 @@ import { ImportCsvManager } from './components/ImportCsv.js';
 
 import { UploadPreviewImgManager } from './components/UploadPreview.js';
 import { GalleryOneManager } from './components/GalleryOne.js';
+import { DocumentsManager } from './components/Documents.js';
 
 const actions = {
     index: function(){},
@@ -99,6 +100,7 @@ const actions = {
     },
     add: function() {
 
+        DocumentsManager.mountAll(document.getElementById('add-admins-container'));
         const imagePreviewManager = new UploadPreviewImgManager();
 
         const addManager = new AddManager({
@@ -107,12 +109,13 @@ const actions = {
             resetSelector: '#add-reset', 
             containerId: 'add-admins-container', 
             imagePreviewManager: imagePreviewManager
-        });
+        }, { onResetAfter: () => DocumentsManager.mountAll(document.getElementById('add-admins-container')) });
         addManager.init();
 
     },
     edit: function() {
 
+        DocumentsManager.mountAll(document.getElementById('edit-admins-container'));
         const imagePreviewManager = new UploadPreviewImgManager();
         const galleryOneManager = new GalleryOneManager();
 
@@ -123,7 +126,7 @@ const actions = {
             containerId: 'edit-admins-container', 
             imagePreviewManager: imagePreviewManager,
             galleryOneManager: galleryOneManager
-        });
+        }, { onRefreshAfter: () => DocumentsManager.mountAll(document.getElementById('edit-admins-container')) });
         editManager.init();
 
         const generalDataManager = new GeneralDataManager({
@@ -166,6 +169,8 @@ const actions = {
     },
 
     show: function() {
+
+        DocumentsManager.mountAll(document.getElementById('show-admins-container'));
 
         const generalDataManager = new GeneralDataManager({
             url: urlbase + 'backend/admins/getGeneralData', 

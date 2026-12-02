@@ -174,6 +174,10 @@ class SettingsModel extends BackendModel
             $posts['allowedExtensions'] = implode('|', $posts['allowedExtensions']);
         endif;
 
+        if (isset($posts['documentsAllowedExtensions']) && is_array($posts['documentsAllowedExtensions'])) :
+            $posts['documentsAllowedExtensions'] = implode('|', $posts['documentsAllowedExtensions']);
+        endif;
+
         /** 5. Costruzione della scrittura massiva */
         $valuesQueries = [];
         $params = [];

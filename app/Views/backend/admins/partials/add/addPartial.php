@@ -109,6 +109,7 @@
                     <?= $this->include('backend/components/uploadPreview/uploadPreviewView'); ?>
                 </div>
                 <!-- End Sezione: Upload e Preview Immagini Profilo -->
+                <?= view('backend/components/documents/documentsView', ['documentEntity'=>'admins', 'documentUuid'=>'', 'canUploadDocuments'=>true], ['saveData'=>false]); ?>
 
             </form>
 

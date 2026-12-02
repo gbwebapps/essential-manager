@@ -70,7 +70,10 @@ class SettingsBackendModel extends SettingsModel
         'maxFileSize',
         'maxImageX', 
         'maxImageY', 
-        'allowedExtensions'
+        'allowedExtensions', 
+        'documentsMaxFileSize', 
+        'documentsAllowedExtensions', 
+        'documentsMaxFiles'
     ];
 
     /**
@@ -244,6 +247,22 @@ class SettingsBackendModel extends SettingsModel
             'allowedExtensions.*' => [
                 'label' => lang('backend/settingsBackend.labels.allowedExtensions'),
                 'rules' => ['alpha', 'max_length[10]'],
+            ],
+            'documentsMaxFileSize' => [
+                'label' => lang('backend/settingsBackend.labels.documentsMaxFileSize'),
+                'rules' => ['required', 'is_natural_no_zero'],
+            ],
+            'documentsAllowedExtensions' => [
+                'label' => lang('backend/settingsBackend.labels.documentsAllowedExtensions'),
+                'rules' => ['required'],
+            ],
+            'documentsAllowedExtensions.*' => [
+                'label' => lang('backend/settingsBackend.labels.documentsAllowedExtensions'),
+                'rules' => ['alpha', 'max_length[10]'],
+            ],
+            'documentsMaxFiles' => [
+                'label' => lang('backend/settingsBackend.labels.documentsMaxFiles'),
+                'rules' => ['required', 'is_natural'],
             ],
         ];
     }

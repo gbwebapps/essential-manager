@@ -5,7 +5,10 @@ export class ChangeThemeManager {
         if (ChangeThemeManager.instance) return ChangeThemeManager.instance;
         ChangeThemeManager.instance = this;
         this.root = document.getElementById('interface-preferences');
+        this.enabled = Boolean(this.root?.querySelector('#interface-theme-dropdown'));
         this.pending = false;
+
+        if (!this.enabled) return;
 
         document.addEventListener('click', event => {
             const button = event.target.closest('[data-interface-theme]');
@@ -57,6 +60,7 @@ export class ChangeThemeManager {
     }
 
     async change(theme) {
+        if (!this.enabled) return;
         if (!['white', 'black', 'grey', 'dark'].includes(theme)) return;
         if (this.pending) { this.nextTheme = theme; return; }
         if (theme === this.getActiveTheme()) return;

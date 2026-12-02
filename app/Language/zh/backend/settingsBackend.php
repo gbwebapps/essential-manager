@@ -100,6 +100,11 @@ return [
 		'maxFileSize' => '最大文件大小', 
 		'allowedExtensions' => '允许的扩展名', 
 
+		'uploadDocumentRules' => '文档上传规则', 
+		'documentsAllowedExtensions' => '文件扩展名', 
+		'documentsMaxFileSize' => '最大文件大小', 
+		'documentsMaxFiles' => '最大文件数量',
+
 		'uploadImageRules' => '图片上传规则', 
 		'dimensionsOriginal' => '图片尺寸',
 		'dimensionsMedium' => '中等缩略图尺寸',
@@ -141,6 +146,8 @@ return [
 		'resizeSmallX' => '请输入小缩略图宽度...',
 		'resizeSmallY' => '请输入小缩略图高度...',
 		'maxFileSize' => '请输入最大文件大小...',
+		'documentsMaxFiles' => '请输入最大文件数量...', 
+		'documentsMaxFileSize' => '请输入最大文件大小...',
 		'fromEmail' => '请输入发件人邮箱...', 
 		'fromName' => '请输入发件人名称...', 
 		'recipients' => '请输入默认收件人...', 

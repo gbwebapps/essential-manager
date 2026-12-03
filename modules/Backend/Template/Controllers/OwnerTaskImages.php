@@ -24,6 +24,12 @@ trait OwnerTaskImages
         return $record;
     }
 
+    /** Modello dei file del modale, specializzabile dal modulo proprietario. */
+    protected function taskFileModel(): \Modules\Backend\Tasks\Models\TaskImagesModel
+    {
+        return model(\Modules\Backend\Tasks\Models\TaskImagesModel::class);
+    }
+
     /** @param array $posts Task del modale. @param string $owner Proprietario validato. @return array Salvataggio autonomo del task e delle immagini per Show/ShowAll. */
     private function saveTaskWithImages(array $posts, string $owner): array
     {
@@ -38,7 +44,7 @@ trait OwnerTaskImages
             if (! $original): return ['result'=>false,'message'=>lang('backend/tasks.messages.notFound')]; endif;
         else: unset($posts['uuid']); endif;
         $posts['context'] = $context . $owner;
-        return model(\Modules\Backend\Tasks\Models\TaskImagesModel::class)->withImages(array_filter($this->request->getFileMultiple('images') ?? [], static fn ($file): bool => ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE))->saveForm(
+        return $this->taskFileModel()->withImages(array_filter($this->request->getFileMultiple('images') ?? [], static fn ($file): bool => ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE))->saveForm(
             $posts, $original, $this->currentAdmin->uuid ?? null, $this->allows('tasks_complete'), $this->taskNotePermissions()
         );
     }

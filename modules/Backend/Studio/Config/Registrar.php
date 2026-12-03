@@ -17,6 +17,12 @@ class Registrar
         return ['permissionProviders' => [static fn (): array => require __DIR__ . '/Permissions.php']];
     }
 
+    /** Il registro nativo risolve i documenti soltanto sui task Studio. */
+    public static function Documents(): array
+    {
+        return ['owners'=>['studio_tasks'=>\Modules\Backend\Studio\Libraries\StudioDocumentsOwner::class]];
+    }
+
     /** @return array File di rotte caricato dal sistema comune. */
     public static function Routing(): array
     {

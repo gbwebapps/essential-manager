@@ -30,6 +30,7 @@
                 <!-- End General Data -->
 
                 <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['task'=>$task ?? null,'editing'=>true,'taskImages'=>$taskImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+                <?= view('Modules\Backend\Tasks\Views\partials\common\documentsPartial', ['task'=>$task ?? null,'currentAdmin'=>$currentAdmin,'studioTaskContext'=>$studioTaskContext ?? false], ['saveData'=>false]); ?>
                 <?= view(\Modules\Backend\Tasks\Config\Views::EDITOR_SECTIONS_PARTIAL, ['task'=>$task ?? null, 'currentAdmin'=>$currentAdmin, 'editing'=>true, 'stepNotes'=>$stepNotes ?? [], 'taskNotes'=>$taskNotes ?? []], ['saveData'=>false]); ?>
 
                 <!-- UUID -->

@@ -5,7 +5,6 @@
     .manager-work-modal.task-modal-complete .modal-body { flex: 0 1 auto; padding: 0; }
     .manager-work-modal.task-modal-complete .modal-header { border-bottom: 0; }
     .manager-work-modal.task-modal-complete .modal-footer { border-top: 0; }
-    .manager-work-modal.task-modal-complete .modal-footer [data-work-form-errors] { flex: 1; min-inline-size: 0; margin-inline-end: auto; }
     .task-modal-sections {
         --bs-card-border-width: var(--bs-border-width, 1px);
         --bs-card-border-color: var(--app-border);
@@ -49,7 +48,6 @@
     }
     @media (max-width: 575.98px) {
         .manager-work-modal.task-modal-complete .modal-footer { flex-wrap: wrap; padding: .75rem; }
-        .manager-work-modal.task-modal-complete .modal-footer [data-work-form-errors] { flex-basis: 100%; }
 
         .task-modal-note [data-work-field-error] { block-size: calc(3.1em + .25rem); }
         .task-modal-note > .task-note-header { flex-wrap: wrap; }

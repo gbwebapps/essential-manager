@@ -1,3 +1,6 @@
+import { ApplicationTaskDetails } from './ApplicationTaskDetails.js';
+import { ApplicationTaskDocuments } from './ApplicationTaskDocuments.js';
+import { DocumentsManager } from './components/Documents.js';
 import { OwnerTaskActions } from './OwnerTaskActions.js';
 import { OwnerTaskImages } from './OwnerTaskImages.js';
 import { initOwnerImages } from './OwnerImages.js';
@@ -11,9 +14,22 @@ import { ApplicationDraft } from './ApplicationDraft.js';
 import { setControlValue } from '../components/TomSelect.js';
 import { ListManager, AddManager, EditManager, DeleteManager, GeneralDataManager, MetaDataManager } from './modules/Crud.js';
 
+let applicationDocuments = [];
+const pendingApplicationDocuments = () => applicationDocuments.some(manager => manager.files.length > 0);
+function initApplicationDocuments() {
+    applicationDocuments.filter(manager => !manager.root.isConnected).forEach(manager => manager.destroy());
+    const root = document.querySelector('#applications-add, #applications-edit, #show-applications-container');
+    applicationDocuments = root ? DocumentsManager.mountAll(root) : [];
+}
+document.addEventListener('documents:pending', event => {
+    if (event.target.closest('#applications-add, #applications-edit')) applicationDraft?.updateDirty();
+});
+
 let applicationDraft = null;
 let applicationTaskImages = null;
+let applicationTaskDocuments = null;
 let ownerImages = { imagePreviewManager: null, galleryOneManager: null };
+let applicationTaskDetails = null;
 let refreshStepSorters = () => {};
 let refreshTaskActions = () => {};
 
@@ -72,7 +88,7 @@ const actions = {
             ...ownerImages
         }, {
             onAddBefore: formData => applicationDraft.appendTo(formData),
-            onResetAfter: data => { applicationDraft.reset(); updateNavigationCounts(data); },
+            onResetAfter: data => { initApplicationDocuments(); applicationDraft.reset(); updateNavigationCounts(data); },
             onAddAfter: updateNavigationCounts
         }).init();
     },
@@ -87,11 +103,11 @@ const actions = {
             ...ownerImages
         }, {
             onEditBefore: formData => {
-                if (document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]')) return false;
+                if (applicationTaskDetails?.busy() || document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]')) return false;
                 applicationDraft.appendTo(formData);
             },
-            onRefreshBefore: () => !document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]'),
-            onRefreshAfter: () => { applicationDraft.hydrate(); markUnsavedClean(document.querySelector('#applications-edit')); },
+            onRefreshBefore: () => !applicationTaskDetails?.busy() && !document.querySelector('[data-owner-step-sort][aria-busy=true], [data-application-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]'),
+            onRefreshAfter: () => { initApplicationDocuments(); applicationDraft.hydrate(); applicationTaskDetails?.mount(); markUnsavedClean(document.querySelector('#applications-edit')); },
             onEditAfter: updateNavigationCounts
         }).init();
         initPanels();
@@ -112,12 +128,26 @@ function initApplicationActions() {
     document.querySelectorAll('[data-application-action-modal]').forEach(modal => {
         const form = modal.querySelector('[data-application-action-form]');
         const taskEditor = new TaskModalEditor(form);
-        const taskImages = modal.dataset.applicationActionKind === 'task' ? new OwnerTaskImages(modal, 'applications', () => applicationDraft?.updateDirty(), (uuid, count) => applicationDraft?.updateTaskImageCount(uuid, count)) : null;
+        const taskDocuments = modal.dataset.applicationActionKind === 'task' ? new ApplicationTaskDocuments(modal, () => applicationDraft?.updateDirty(), (uuid, count) => applicationDraft?.updateTaskDocumentCount(uuid, count)) : null;
+        if (taskDocuments) { applicationTaskDocuments = taskDocuments; if (applicationDraft) applicationDraft.taskDocuments = taskDocuments; }
+        const taskImages = modal.dataset.applicationActionKind === 'task' ? new OwnerTaskImages(modal, 'applications', () => applicationDraft?.updateDirty(), (uuid, count) => applicationDraft?.updateTaskImageCount(uuid, count), record => taskDocuments?.applyRecord(record)) : null;
         if (taskImages) { applicationTaskImages = taskImages; if (applicationDraft) applicationDraft.taskImages = taskImages; }
         let resetRecord = null;
         let contextUuid = '';
         let contextName = '';
 
+        /** Apre l'editor completo direttamente sulla sezione richiesta dal dettaglio. */
+        const detailShortcut = trigger => {
+            const area = trigger?.dataset.applicationDetailEdit;
+            if (!area || !taskEditor.ready) return;
+            const run = () => {
+                if (area === 'steps') form.querySelector('[data-task-step-add]')?.click();
+                else if (area === 'notes') form.querySelector('[data-task-note-fieldset] [data-modal-note-add]')?.click();
+                form.querySelector(area === 'steps' ? '[data-task-steps]' : '[data-task-note-fieldset]')?.scrollIntoView({block:'nearest',behavior:'smooth'});
+            };
+            if (modal.classList.contains('show')) run();
+            else modal.addEventListener('shown.bs.modal', run, {once:true});
+        };
         /** Ripristina i campi iniziali mantenendo UUID, contesto e identità della bozza. */
         const resetForm = (keepGallery = false) => {
             if (form.dataset.saving === 'true') return;
@@ -125,6 +155,7 @@ function initApplicationActions() {
             form.reset();
             form.dataset.draftId = record?.draftId || '';
             taskEditor.reset(record);
+            taskDocuments?.reset(record, keepGallery);
             taskImages?.reset(record, contextUuid, Boolean(applicationDraft), keepGallery);
             showModalMessages(form, modal.querySelector('[data-application-action-feedback]'), applicationDraft ? applicationDraft.text('notice') : modal.dataset.saveNotice);
             modal.querySelector('[data-application-action-submit-label]').textContent = applicationDraft ? applicationDraft.text(record ? 'updateButton' : 'addButton') : modal.dataset.saveLabel;
@@ -154,11 +185,12 @@ function initApplicationActions() {
             contextUuid = trigger?.dataset.applicationUuid || panel?.dataset.applicationUuid || modal.dataset.applicationUuid || '';
             contextName = applicationDraft ? applicationDraft.applicationName() : (trigger?.dataset.applicationName || panel?.dataset.applicationName || modal.dataset.applicationName || '');
             resetForm();
+            if (applicationDraft) detailShortcut(trigger);
             if (kind === 'task' && record?.uuid && ! applicationDraft) {
                 const body = new FormData();
                 body.set('uuid', record.uuid); body.set('application_uuid', contextUuid);
                 taskEditor.load(urlbase + 'backend/applications/getTaskForModal', body,
-                    loaded => { resetRecord = structuredClone(loaded); resetForm(); },
+                    loaded => { resetRecord = structuredClone(loaded); resetForm(); detailShortcut(trigger); },
                     () => showModalMessages(form, modal.querySelector('[data-application-action-feedback]'), modal.dataset.saveError, 'error'));
             }
         });
@@ -168,7 +200,7 @@ function initApplicationActions() {
         form.addEventListener('submit', async event => {
             event.preventDefault();
             const feedback = modal.querySelector('[data-application-action-feedback]');
-            if (form.dataset.saving === 'true' || !taskEditor.ready || taskEditor.steps?.dataset.busy === 'true') return;
+            if (form.dataset.saving === 'true' || !taskEditor.ready || taskEditor.steps?.dataset.busy === 'true' || taskDocuments?.manager?.pending) return;
             const draftMode = applicationDraft && modal.dataset.draftMode === 'true';
             const kind = modal.dataset.applicationActionKind;
             const body = new FormData(form);
@@ -197,15 +229,17 @@ function initApplicationActions() {
                     showModalMessages(form, feedback, data.message || modal.dataset.saveError, data.changed === false ? 'neutral' : 'error', data.errors || {});
                     taskEditor.showErrors();
                     taskImages?.showErrors(data.errors || {});
+                    taskDocuments?.showErrors(data.errors || {});
                     return;
                 }
                 if (draftMode) {
-                    if ( ! applicationDraft.hasChanges(kind, data.data, draftId) && !taskImages?.hasChanges(draftId)) {
+                    if ( ! applicationDraft.hasChanges(kind, data.data, draftId) && !taskImages?.hasChanges(draftId) && !taskDocuments?.hasChanges(draftId)) {
                         showModalMessages(form, feedback, modal.dataset.noChanges);
                         return;
                     }
                     form.dataset.draftId = applicationDraft.upsert(kind, data.data, draftId, data.previewOutput);
                     taskImages?.commit(form.dataset.draftId);
+                    taskDocuments?.commit(form.dataset.draftId);
                     resetRecord = { ...structuredClone(data.data), draftId: form.dataset.draftId };
                     modal.querySelector('[data-application-action-submit-label]').textContent = applicationDraft.text('updateButton');
                     showModalMessages(form, feedback, applicationDraft.text('updatedFeedback'), 'success');
@@ -218,6 +252,7 @@ function initApplicationActions() {
                     updateNavigationCounts(data);
                     if (kind === 'task') {
                         taskEditor.reset(record);
+                        taskDocuments?.reset(record);
                         taskImages?.reset(record, contextUuid);
                         setControlValue(form.elements.namedItem('status'), record.status);
                         form.querySelectorAll('input, textarea, select, button').forEach(control => {
@@ -250,7 +285,7 @@ function initRelatedPanels() {
 }
 
 async function reloadRelatedPanel(panel, button) {
-    if (panel.dataset.loading === 'true' || panel.dataset.ownerStepsBusy === 'true') return;
+    if (panel.dataset.loading === 'true' || panel.dataset.ownerStepsBusy === 'true' || applicationTaskDetails?.busy()) return;
     const container = panel.querySelector('[data-related-items]');
     const kind = panel.dataset.applicationRelatedPanel;
     if ( ! ['task', 'note'].includes(kind)) return;
@@ -296,7 +331,7 @@ async function replaceRelatedPanel(container, output) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         disposeNoteCollapses(container);
         container.replaceChildren(template.content);
-        refreshStepSorters();
+        refreshStepSorters(); applicationTaskDetails?.mount();
         return;
     }
 
@@ -317,14 +352,14 @@ async function replaceRelatedPanel(container, output) {
     container.getAnimations().forEach(current => current.cancel());
     container.style.height = '';
     container.style.overflow = '';
-    refreshStepSorters();
+    refreshStepSorters(); applicationTaskDetails?.mount();
     if (focusId && document.activeElement === document.body) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
 if (['add', 'edit'].includes(action)) {
     applicationDraft = new ApplicationDraft({
         onStateChange: () => refreshTaskActions(),
-        hasExternalChanges: () => Boolean(ownerImages.imagePreviewManager?.files.length || applicationTaskImages?.hasPending(applicationDraft?.items.task)),
+        hasExternalChanges: () => Boolean(pendingApplicationDocuments() || applicationTaskDocuments?.hasPending(applicationDraft?.items.task) || ownerImages.imagePreviewManager?.files.length || applicationTaskImages?.hasPending(applicationDraft?.items.task)),
         replacePanel: replaceRelatedPanel,
         isBusy: () => Boolean(EditManager.instances.get('#applications-edit')?.isSubmitting),
         resetModals: () => {
@@ -369,17 +404,24 @@ document.addEventListener('submit', async event => {
 
 const ownerTaskActions = new OwnerTaskActions({
     module: 'applications', getDraft: () => applicationDraft, replacePanel: replaceRelatedPanel,
-    isBlocked: () => Boolean(EditManager.instances.get('#applications-edit')?.isSubmitting || document.querySelector('[data-application-action-form][data-saving=true], [data-owner-step-sort][aria-busy=true], .modal.show'))
+    isBlocked: () => Boolean(applicationTaskDetails?.busy() || EditManager.instances.get('#applications-edit')?.isSubmitting || document.querySelector('[data-application-action-form][data-saving=true], [data-owner-step-sort][aria-busy=true], .modal.show'))
 });
 refreshTaskActions = () => ownerTaskActions.refresh();
 
 initRelatedPanels();
 initApplicationActions();
-refreshStepSorters = initOwnerStepActions('[data-application-related-panel="task"]', reloadRelatedPanel, {
+refreshStepSorters = initOwnerStepActions('[data-application-related-panel="task"]', (panel,button) => applicationTaskDetails ? applicationTaskDetails.refreshTask() : reloadRelatedPanel(panel,button), {
     sorting: true, isBlocked: () => Boolean(EditManager.instances.get('#applications-edit')?.isSubmitting || document.querySelector('[data-application-action-form][data-saving=true], [data-owner-task-action][data-busy=true], [data-owner-steps-busy=true]')),
+    onSorted:()=>applicationTaskDetails?.refreshTask(),
     stageOrder: (list, rows) => applicationDraft.stageTaskOrder(list, rows)
 });
 
 if (actions[action]) {
     actions[action]();
+}
+initApplicationDocuments();
+
+if (['add','edit','show'].includes(action)) {
+    applicationTaskDetails = new ApplicationTaskDetails({getDraft:()=>applicationDraft,getImages:()=>applicationTaskImages,getDocuments:()=>applicationTaskDocuments,context:action,refreshed:()=>{refreshStepSorters();refreshTaskActions();}});
+    applicationTaskDetails.mount();
 }

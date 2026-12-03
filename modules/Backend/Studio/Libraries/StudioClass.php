@@ -46,7 +46,7 @@ class StudioClass
     }
 
     /**
-     * Renderizza solo record della pagina autorizzata, espandendo esclusivamente quelli aperti dall'utente.
+     * Renderizza soltanto le righe della pagina autorizzata.
      * @param string $kind Sezione interna tasks oppure notes.
      * @param array $state Stato già validato dal model.
      * @return array Tipo, stato corretto e HTML completo di due paginazioni.
@@ -57,15 +57,9 @@ class StudioClass
         if ( ! ($kind==='tasks'?$data['canReadTasks']:$data['canReadNotes'])): throw new \LogicException('Unauthorized Studio list.'); endif;
         $listing=model(StudioModel::class)->listing($kind,$state);
         $output=view(Views::LIST_PARTIAL,array_merge($data,[
-            'archiveList'=>($state['archive']??'active')==='archived','kind'=>$kind,'listing'=>$listing,'openedTasks'=>$data['canReadTaskDetails']?$state['opened']:[],
+            'archiveList'=>($state['archive']??'active')==='archived','kind'=>$kind,'listing'=>$listing,
         ]),['saveData'=>false]);
         return ['kind'=>$kind,'key'=>$kind==='tasks' && ($state['archive']??'active')==='archived'?'archived':$kind,'state'=>$listing['state'],'output'=>$output];
-    }
-
-    /** @param object $task Task Studio verificato. @return string Pannello richiesto esplicitamente dall'utente. */
-    public function taskPanel(object $task): string
-    {
-        return view(Views::TASK_PARTIAL,array_merge($this->data(),['studioTask'=>$task,'openedTasks'=>[$task->uuid]]),['saveData'=>false]);
     }
 
     /** @param string $permission Permesso interno. @return bool Autorizzazione del backbone. */

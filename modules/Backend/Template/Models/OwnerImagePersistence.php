@@ -33,7 +33,7 @@ trait OwnerImagePersistence
     }
 
     /** @param string|null $uuid UUID esistente, null in Add. @param callable $persist Salvataggio autorizzato del form. @param callable|null $additional Upload dei figli nello stesso registro di rollback. @return array Esito atomico, incluso il caso di sole immagini modificate. */
-    private function persistImages(?string $uuid, callable $persist, ?callable $additional = null): array
+    protected function persistImages(?string $uuid, callable $persist, ?callable $additional = null): array
     {
         OwnerImageAccess::checkEntity($this->module);
         $uuid = $uuid === null ? null : strtolower($uuid);

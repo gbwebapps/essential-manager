@@ -9,7 +9,7 @@ import { StepSorter } from './StepSorter.js';
  * @param {object} options Riordino facoltativo e callback della bozza.
  * @returns {Function} Inizializzatore dei riordinamenti dopo un refresh del pannello.
  */
-export function initOwnerStepActions(panelSelector, reloadPanel, { sorting = false, stageOrder = null, isBlocked = () => false } = {}) {
+export function initOwnerStepActions(panelSelector, reloadPanel, { sorting = false, stageOrder = null, onSorted = null, isBlocked = () => false } = {}) {
     let busy = false;
     const sorters = new Map();
     const blocked = panel => busy || isBlocked() || panel.dataset.loading === 'true';
@@ -40,6 +40,8 @@ export function initOwnerStepActions(panelSelector, reloadPanel, { sorting = fal
                         if (data.result !== true) { showAlert('danger', data.message || panel.dataset.reloadError); return false; }
                         list.dataset.stepOrderVersion = data.version;
                         rows.forEach((row, index) => { row.querySelector('.task-step-number').textContent = String(index + 1); });
+                        delete panel.dataset.ownerStepsBusy;
+                        await onSorted?.(list);
                         return true;
                     } catch (_) {
                         showAlert('danger', panel.dataset.reloadError);

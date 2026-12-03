@@ -70,4 +70,5 @@ insert into `essential_manager`.`admins_2fa` (
 ('7e1b5d9c-3a6f-4275-8b9e-c4a2f8d1e3b6', 'email', null, 1),
 ('c4a2f8d1-e3b6-4927-bc5f-9e1b5d9c3a6f', 'email', null, 1),
 ('8b9e1c7d-5a3b-462f-ad4c-1e9b5f2a7c1e', 'email', null, 1),
-('3a6f4275-8b9e-41c4-bc2f-d3e1b7d6e4a5', 'email', null, 1);
+('3a6f4275-8b9e-41c4-bc2f-d3e1b7d6e4a5', 'email', null, 1),
+('bc5f9e1b-5d9c-43a6-8f42-758b9e1c7d5a', 'email', null, 1);

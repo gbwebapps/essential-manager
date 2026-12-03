@@ -20,6 +20,7 @@
             <!-- End General Data -->
 
             <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'applications','imageOwner'=>$application ?? null,'editing'=>true,'standalone'=>true,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+            <?= view('Modules\Backend\Applications\Views\partials\common\documentsPartial', ['application'=>$application ?? null,'currentAdmin'=>$currentAdmin,'standaloneDocuments'=>true], ['saveData'=>false]); ?>
 
             <?= $this->include(\Modules\Backend\Applications\Config\Views::RELATED_PANELS_PARTIAL); ?>
 

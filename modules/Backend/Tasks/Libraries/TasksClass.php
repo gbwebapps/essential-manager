@@ -23,7 +23,7 @@ class TasksClass
     public static function contextLabel(object $task): string
     {
         if ((int) ($task->is_studio ?? 0) === 1): return lang('backend/studio.title'); endif;
-        return ($task->project_name ?? '') . (($task->application_name ?? null) !== null ? ' / ' . $task->application_name : '');
+        return implode(' / ', array_filter([$task->project_name ?? '', $task->application_name ?? ''], static fn (string $name): bool => trim($name) !== ''));
     }
 
     /**

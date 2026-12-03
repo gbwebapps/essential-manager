@@ -16,7 +16,7 @@ class OwnerTaskGallery extends GalleryOneManager {
 /** Immagini del singolo modale task: istanze native isolate e file delle bozze conservati soltanto in RAM. */
 export class OwnerTaskImages {
     /** @param {HTMLElement} modal Radice del solo modale task. @param {string} module Modulo interno autorizzato. @param {Function} changed Sincronizza lo stato non salvato. @param {Function} countChanged Aggiorna il conteggio nella lista del proprietario. */
-    constructor(modal, module, changed, countChanged = () => {}) {
+    constructor(modal, module, changed, countChanged = () => {}, recordLoaded = () => {}) {
         if (!['projects','applications'].includes(module)) throw new Error('Unsupported task image owner');
         this.module = module;
         this.instanceId = module + '-task';
@@ -28,6 +28,7 @@ export class OwnerTaskImages {
         this.modal = modal;
         this.changed = changed;
         this.countChanged = countChanged;
+        this.recordLoaded = recordLoaded;
         this.staged = new Map();
         this.emptyGallery = modal.querySelector(this.gallerySelector).innerHTML;
         this.generation = 0;
@@ -83,6 +84,7 @@ export class OwnerTaskImages {
         this.modal.querySelector(this.uuidSelector).value = record.uuid;
         this.modal.querySelector(this.contextSelector).value = record.imagesWritable === false ? 'show' : 'edit';
         if (typeof record.imagesOutput === 'string') this.gallery.handleResponse({result:true,output:record.imagesOutput}, false);
+        this.recordLoaded(record);
     }
 
     /** @param {string} output HTML nativo della sola galleria corrente. @returns {void} Sincronizza il badge senza ricaricare il progetto. */

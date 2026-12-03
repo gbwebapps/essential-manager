@@ -28,14 +28,13 @@
                         </div>
                         <?php endif; ?>
                         <?php if ($applicationAction === 'task'): ?>
-                            <?= view(\Modules\Backend\Tasks\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'applications-task', 'taskImagesPartial'=>\Modules\Backend\Template\Config\Views::TASK_MODAL_IMAGES_PARTIAL, 'taskImagesModule'=>'applications', 'task' => null, 'taskOwnerName' => $application->name ?? '', 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
+                            <?= view(\Modules\Backend\Tasks\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'applications-task', 'taskImagesPartial'=>\Modules\Backend\Template\Config\Views::TASK_MODAL_IMAGES_PARTIAL, 'taskImagesModule'=>'applications', 'taskDocumentsPartial'=>'Modules\Backend\Applications\Views\partials\common\taskModalDocumentsPartial', 'task' => null, 'taskOwnerName' => $application->name ?? '', 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
                         <?php else: ?>
                             <?= view(\Modules\Backend\Notes\Config\Views::FORM_FIELDS_PARTIAL, ['fieldPrefix' => 'applications-note', 'note' => null], ['saveData' => false]); ?>
                         <?php endif; ?>
                         <?php if ($applicationAction !== 'task'): ?><div class="app-text-danger fw-bold small" data-work-form-errors role="status"></div><?php endif; ?>
                     </div>
                     <div class="modal-footer">
-                        <?php if ($applicationAction === 'task'): ?><div class="app-text-danger fw-bold small" data-work-form-errors role="status"></div><?php endif; ?>
                         <button type="button" class="btn btn-sm app-btn-secondary" data-modal-reset><i class="fa-solid fa-arrow-rotate-left me-1" aria-hidden="true"></i><?= ui_text('backend/applications.buttons.resetData', [], false); ?></button>
                         <button type="submit" class="btn btn-sm app-btn-success"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i><span data-application-action-submit-label><?= ui_text(($draftMode ?? false) ? 'backend/applications.draft.addButton' : 'backend/applications.buttons.sendData', [], false); ?></span></button>
                     </div>
@@ -44,3 +43,16 @@
         </div>
     </div>
 <?php endforeach; ?>
+
+<?php if (in_array($action??'', ['add','edit','show'],true)): ?>
+<div class="modal fade manager-work-modal" id="applications-task-detail-modal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="applications-task-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header border-bottom-0 d-flex align-items-start justify-content-between gap-2">
+            <h2 class="modal-title fs-5" id="applications-task-detail-title"><?= ui_text('backend/tasks.actions.show',[],false); ?></h2>
+            <button type="button" class="btn btn-sm app-btn-danger" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-1" aria-hidden="true"></i><?= ui_text('backend/global.buttons.close',[],false); ?></button>
+        </div>
+        <div class="modal-body" data-application-detail-body></div>
+        <div hidden data-application-detail-cache></div>
+    </div></div>
+</div>
+<?php endif; ?>

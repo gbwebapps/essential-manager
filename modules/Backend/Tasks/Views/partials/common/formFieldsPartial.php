@@ -27,6 +27,9 @@
     <?php if (isset($taskImagesPartial)): ?>
         <?= view($taskImagesPartial, ['ownerModule'=>$taskImagesModule], ['saveData'=>false]); ?>
     <?php endif; ?>
+    <?php if (isset($taskDocumentsPartial)): ?>
+        <?= view($taskDocumentsPartial, [], ['saveData'=>false]); ?>
+    <?php endif; ?>
     <fieldset class="m-0 task-editor-field task-editor-section" data-task-editor-section aria-labelledby="<?= esc($fieldPrefix, 'attr'); ?>-steps-heading" data-task-steps data-optional-steps="true" data-field-prefix="<?= esc($fieldPrefix, 'attr'); ?>" data-step-label="<?= esc(lang('backend/tasks.labels.step'), 'attr'); ?>">
         <div class="card-header rounded-0 d-flex justify-content-between align-items-center gap-2">
             <h2 class="card-title mb-0" id="<?= esc($fieldPrefix, 'attr'); ?>-steps-heading"><?= ui_text('backend/tasks.labels.steps', [], false); ?></h2>

@@ -13,6 +13,13 @@ class ProjectsImagesModel extends ProjectsDraftModel
     /** @param array $posts UUID validato nuovamente dal model padre. @return array Cancellazione SQL e pulizia dei file soltanto dopo commit. */
     public function hardDelete(array $posts): array
     {
-        return (new ImageTransaction($this->db))->delete('projects', fn (): array => parent::hardDelete($posts));
+        return (new ImageTransaction($this->db))->delete('projects', fn (): array => $this->deleteOwner($posts));
+    }
+
+    /** Hook nella transazione immagini: i documenti partecipano prima del commit SQL. */
+    protected function deleteOwner(array $posts): array
+    {
+        return parent::hardDelete($posts);
     }
 }
+

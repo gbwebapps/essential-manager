@@ -32,6 +32,9 @@
     .manager-postit-footer { display: flex; justify-content: space-between; align-items: center; gap: .35rem; border-top: 1px solid #6c7d872b; margin-top: .9rem; padding-top: .65rem; font-size: .75rem; }
     .manager-postit-notes { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
     .manager-postit-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: .65rem; margin-inline-start: auto; }
+    .manager-postit[data-task-current="true"] { --paper: var(--manager-current-background); --fold: var(--manager-current-border); color: var(--manager-current-text); }
+    .manager-desk [data-task-current="true"] .task-steps-progress .progress { background: color-mix(in srgb, var(--manager-current-accent) 20%, var(--manager-current-background)); }
+    .manager-desk [data-task-current="true"] .task-steps-progress .progress-bar { background: var(--manager-current-accent); }
     /* Agenda Studio: pannelli compatti con identità salvia, isolati dalla griglia post-it. */
     .manager-desk-studio {
         --studio-ink: #355345;
@@ -47,7 +50,7 @@
     .manager-studio-agenda { display: grid; gap: .65rem; padding: 0 .65rem .65rem; }
     .manager-studio-agenda:empty { display: none; }
     .manager-studio-task { min-inline-size: 0; padding: .8rem; border: 1px solid color-mix(in srgb, var(--app-border) 45%, transparent); border-radius: .3rem; background: color-mix(in srgb, #eef3ee 15%, var(--app-surface)); box-shadow: 0 1px 2px #354a3c0b; }
-    .manager-studio-current { border-color: #95ad9c; background: color-mix(in srgb, #d3e3d5 65%, var(--app-surface)); }
+    .manager-studio-current { color: var(--manager-current-text); border-color: var(--manager-current-border); background: var(--manager-current-background); }
     .manager-studio-task time { display: block; font-size: .7rem; opacity: .8; }
     .manager-studio-task h3 { font-size: .875rem; font-weight: 700; line-height: 1.6; margin: .45rem 0 .5rem; overflow-wrap: anywhere; }
     .manager-studio-current-label { display: flex; align-items: center; gap: .4rem; margin-bottom: .45rem; color: #355345; font-size: .75rem; font-weight: 700; }

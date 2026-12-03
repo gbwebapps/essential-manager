@@ -20,6 +20,11 @@ export class OwnerTaskActions {
     /** Aggiorna visibilità e disponibilità anche dopo il render di una bozza locale. */
     refresh() {
         for (const panel of document.querySelectorAll(this.selector)) {
+            for (const row of panel.querySelectorAll('[data-related-task-uuid]')) {
+                const current = row.dataset.relatedTaskUuid === panel.dataset.currentTaskUuid;
+                row.dataset.taskCurrent = String(current);
+                row.querySelectorAll('[data-task-current-pin]').forEach(pin => { pin.hidden = !current; });
+            }
             for (const form of panel.querySelectorAll('[data-owner-task-action]')) {
                 const uuid = form.elements.namedItem('uuid').value;
                 form.hidden = form.dataset.ownerTaskAction === 'setCurrentTask' && uuid === panel.dataset.currentTaskUuid;

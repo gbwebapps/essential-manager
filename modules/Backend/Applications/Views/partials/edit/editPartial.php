@@ -30,6 +30,7 @@
                 <!-- End General Data -->
 
                 <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'applications','imageOwner'=>$application ?? null,'editing'=>true,'standalone'=>false,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+                <?= view('Modules\Backend\Applications\Views\partials\common\documentsPartial', ['application'=>$application ?? null,'currentAdmin'=>$currentAdmin,'standaloneDocuments'=>false], ['saveData'=>false]); ?>
 
                 <!-- UUID -->
                 <input type="hidden" name="uuid" id="uuid" value="<?= esc($application->uuid, 'attr'); ?>">

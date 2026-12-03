@@ -2,6 +2,8 @@ import { ScopedGeneralDataManager as GeneralDataManager } from './ScopedGeneralD
 import { PanelFormState } from './PanelFormState.js';
 import { StepSorter } from './StepSorter.js';
 import { UploadPreviewImgManager } from './components/UploadPreview.js';
+import { DocumentsManager } from './components/Documents.js';
+import { syncTaskDocumentsWritable } from './TaskDocuments.js';
 import { GalleryOneManager } from './components/GalleryOne.js';
 import { showModalMessages } from './ManagerFeedback.js';
 import { TaskModalEditor } from './TaskModalEditor.js';
@@ -125,6 +127,8 @@ const actions = {
     },
 
     show: function() {
+        DocumentsManager.mountAll(document.getElementById('show-tasks-container'));
+        syncTaskDocumentsWritable(document);
         if (document.querySelector('#task-images')) {
             const gallery = new GalleryOneManager();
             gallery.containerId = '#galleryOne';
@@ -213,6 +217,8 @@ export async function replaceRelatedPanel(container, output, onReplace = null) {
 
 let mainTaskEditor = null;
 let mainTaskImages = null;
+let mainTaskDocuments = [];
+const pendingTaskDocuments = () => mainTaskDocuments.some(manager => manager.files.length > 0);
 let mainPanelState = null;
 
 /** Riusa UploadPreview nativo e mantiene l'unione delle bozze immagini/note nel controllo di uscita. */
@@ -220,20 +226,28 @@ class TaskUploadPreview extends UploadPreviewImgManager {
     syncUnsavedState() {
         const form = this.getUnsavedForm();
         if (mainPanelState?.form === form) mainPanelState.sync();
-        else if (form) setUnsavedExternalState(form, this.files.length > 0 || Boolean(mainTaskEditor?.hasNoteChanges()));
+        else if (form) setUnsavedExternalState(form, this.files.length > 0 || Boolean(mainTaskEditor?.hasNoteChanges() || pendingTaskDocuments()));
     }
 }
+document.addEventListener('documents:pending', event => {
+    if (!event.target.closest('#tasks-add, #tasks-edit')) return;
+    if (mainPanelState) mainPanelState.sync();
+    else if (event.target.closest('#tasks-add')) setUnsavedExternalState(document.querySelector('#tasks-add'), Boolean(mainTaskImages?.files.length || pendingTaskDocuments() || mainTaskEditor?.hasNoteChanges()));
+});
+
 const stepState = steps => JSON.stringify([...steps.querySelectorAll('[data-step-title], [data-step-uuid]')].map(field=>[field.name,field.value]));
 
 /** Riutilizza l'editor delle bozze e libera il precedente dopo il refresh dei campi. */
 function initTaskForm() {
     const form = document.querySelector('#tasks-add, #tasks-edit');
+    mainTaskDocuments.filter(manager => !manager.root.isConnected).forEach(manager => manager.destroy());
+    mainTaskDocuments = form ? DocumentsManager.mountAll(form) : [];
     const steps = form?.querySelector('[data-task-steps]');
     if (mainTaskEditor?.steps === steps) return;
     mainPanelState?.destroy(); mainPanelState=null;
     mainTaskEditor?.destroy();
-    mainTaskEditor = form && steps ? new TaskModalEditor(form, { hasExternalChanges: () => Boolean(mainTaskImages?.files.length || mainPanelState?.hasChanges()) }) : null;
-    if (form?.id === 'tasks-edit') mainPanelState = new PanelFormState(form, {general:'#generalData',steps:'[data-task-steps-editor]'}, () => Boolean(mainTaskImages?.files.length || mainTaskEditor?.hasNoteChanges()));
+    mainTaskEditor = form && steps ? new TaskModalEditor(form, { hasExternalChanges: () => Boolean(mainTaskImages?.files.length || pendingTaskDocuments() || mainPanelState?.hasChanges()) }) : null;
+    if (form?.id === 'tasks-edit') mainPanelState = new PanelFormState(form, {general:'#generalData',steps:'[data-task-steps-editor]'}, () => Boolean(mainTaskImages?.files.length || pendingTaskDocuments() || mainTaskEditor?.hasNoteChanges()));
 }
 
 /** @returns {TaskModalEditor|null} Editor attuale da serializzare prima del submit. */
@@ -438,6 +452,8 @@ async function updateTaskShowSteps(data) {
     const fields = document.createElement('template');
     fields.innerHTML = data.generalOutput ?? data.output ?? '';
     const writable = fields.content.querySelector('[data-task-images-writable]')?.dataset.taskImagesWritable === 'true';
+    document.querySelectorAll('[data-task-documents]').forEach(root => { root.dataset.documentsWritable = String(writable); });
+    syncTaskDocumentsWritable(document);
     images.querySelector('#uploadPreview').hidden = !writable;
     document.querySelector('#getImages [name=context], input[form=getImages][name=context]').value = writable ? 'edit' : 'show';
     images.querySelectorAll('.galleryOneAction').forEach(button => { button.hidden = !writable; });

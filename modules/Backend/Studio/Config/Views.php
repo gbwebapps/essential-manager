@@ -13,7 +13,6 @@ class Views extends BaseConfig
     public const INDEX_VIEW = 'Modules\\Backend\\Studio\\Views\\indexView';
     public const LIST_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\listPartial';
     public const TASK_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\taskPartial';
-    public const TASK_BODY_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\taskBodyPartial';
     public const NOTE_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\notePartial';
     public const STYLE_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\stylePartial';
     public const MODALS_PARTIAL = 'Modules\\Backend\\Studio\\Views\\partials\\modalsPartial';

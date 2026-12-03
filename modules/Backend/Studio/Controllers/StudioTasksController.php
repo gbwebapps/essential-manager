@@ -15,6 +15,15 @@ class StudioTasksController extends TasksController
     protected bool $studioContext = true;
     protected ?array $studioListState = null;
 
+    /** Riusa immagini e checkDocuments nello stesso salvataggio del task Studio. */
+    protected function taskFormModel(): \Modules\Backend\Tasks\Models\TaskModalModel
+    {
+        $files = static fn ($file): bool => ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE;
+        return model(\Modules\Backend\Studio\Models\StudioTaskDocumentsModel::class)
+            ->withImages(array_filter($this->request->getFileMultiple('images') ?? [], $files))
+            ->withDocuments(array_filter($this->request->getFileMultiple('documents') ?? [], $files));
+    }
+
     /**
      * Consuma e valida lo stato della lista prima della scrittura condivisa.
      * @param array $posts Form modificato solo per rimuovere studioList, mai dati di proprietà.

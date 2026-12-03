@@ -38,7 +38,7 @@ class StudioModel extends BackendModel
             return ['result'=>false, 'errors'=>['list'=>lang('backend/tasks.messages.invalidData')]];
         endif;
         $errors = [];
-        if (array_diff(array_keys($payload), ['page','search','direction','opened','archive'])):
+        if (array_diff(array_keys($payload), ['page','search','direction','archive'])):
             $errors['list'] = lang('backend/tasks.messages.invalidData');
         endif;
         $validation = service('validation');
@@ -63,18 +63,8 @@ class StudioModel extends BackendModel
             $errors['search'] = lang('backend/studio.invalidSearch');
         endif;
         if (isset($payload['search']) && ! is_string($payload['search'])): $errors['search']=lang('backend/tasks.messages.invalidData'); endif;
-        $opened = $payload['opened'] ?? [];
-        if ( ! is_array($opened) || ! array_is_list($opened) || count($opened) > self::PAGE_SIZE):
-            $errors['opened'] = lang('backend/tasks.messages.invalidData');
-        else:
-            foreach ($opened as $uuid):
-                if ( ! is_string($uuid) || ! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $uuid)):
-                    $errors['opened'] = lang('backend/tasks.messages.invalidData'); break;
-                endif;
-            endforeach;
-        endif;
         if ($errors): return ['result'=>false,'errors'=>$errors]; endif;
-        return ['result'=>true,'state'=>['page'=>(int)$payload['page'], 'search'=>trim($payload['search'] ?? ''), 'direction'=>$payload['direction'], 'archive'=>$payload['archive'], 'opened'=>array_values(array_unique($opened))]];
+        return ['result'=>true,'state'=>['page'=>(int)$payload['page'], 'search'=>trim($payload['search'] ?? ''), 'direction'=>$payload['direction'], 'archive'=>$payload['archive']]];
     }
 
     /**
@@ -95,7 +85,8 @@ class StudioModel extends BackendModel
         if ($kind==='tasks'):
             $query->select('(select count(*) from task_steps where task_uuid=tasks.uuid) step_count,
                 (select count(*) from task_steps where task_uuid=tasks.uuid and completed_at is not null) completed_count,
-                (select count(*) from notes n where n.deleted_at is null and (n.task_uuid=tasks.uuid or n.step_uuid in (select uuid from task_steps where task_uuid=tasks.uuid))) note_count', false);
+                (select count(*) from notes n where n.deleted_at is null and (n.task_uuid=tasks.uuid or n.step_uuid in (select uuid from task_steps where task_uuid=tasks.uuid))) note_count,
+                (select count(*) from documents d where d.entity=\'studio_tasks\' and d.entity_uuid=tasks.uuid) document_count', false);
         endif;
         $records=$query->orderBy('created_at',$state['direction'])->orderBy('id',$state['direction'])->get(self::PAGE_SIZE,($state['page']-1)*self::PAGE_SIZE)->getResult();
         if ($kind === 'tasks'):
@@ -114,15 +105,6 @@ class StudioModel extends BackendModel
             from tasks where is_studio=1 and deleted_at is null and archived_at is null")->getRowArray());
     }
 
-    /** @param string $uuid UUID validato. @return object|null Task attivo appartenente esclusivamente allo Studio. */
-    public function getTask(string $uuid): ?object
-    {
-        $result=model(TasksModel::class)->getByUUID($uuid);
-        $task = $result['result'] && (int)$result['row']->is_studio===1 && $result['row']->deleted_at===null ? $result['row'] : null;
-        if ($task): \Modules\Backend\Template\Libraries\ListImages::attach([$task], $this->db); endif;
-        return $task;
-    }
-
     /**
      * Riusa le cancellazioni comuni in una sola transazione dopo aver verificato il contesto.
      * @param string $uuid UUID del task verificato dal controller.
@@ -130,21 +112,25 @@ class StudioModel extends BackendModel
      */
     public function deleteTask(string $uuid): array
     {
+        $documents = new \App\Libraries\Documents\DocumentBatch($this->db);
         try {
             $this->db->transBegin();
             $tasks=model(TasksModel::class);
             $row=$this->db->query('select uuid from tasks where uuid=? and is_studio=1 and deleted_at is null for update',[$uuid])->getRow();
             if ( ! $row): throw new \DomainException(lang('backend/studio.notFound')); endif;
+            $documents->remove('studio_tasks', $uuid);
             foreach (['softDelete','hardDelete'] as $action):
                 $result=$tasks->changeDeletion($uuid,$action);
-                if ( ! $result['result']): $this->db->transRollback(); return $result; endif;
+                if ( ! $result['result']): $this->db->transRollback(); $documents->rollback(); return $result; endif;
             endforeach;
             if ( ! $this->db->transStatus()): throw new \RuntimeException('Studio task deletion failed.'); endif;
             if (! $this->db->transCommit()): throw new \RuntimeException('Studio task deletion commit failed.'); endif;
+            $result['cleanup'] = $documents->commit();
+            if (! $result['cleanup']): $result['message'] .= ' ' . lang('backend/components/documents.errors.cleanup'); endif;
             \Modules\Backend\Tasks\Models\TaskImagesModel::removeTaskFiles($uuid);
             return $result;
         } catch (\Throwable $error) {
-            $this->db->transRollback(); $this->db->resetTransStatus();
+            $this->db->transRollback(); $this->db->resetTransStatus(); $documents->rollback();
             log_message('error','Studio::deleteTask - '.$error->getMessage());
             return ['result'=>false,'message'=>$error instanceof \DomainException ? $error->getMessage() : lang('backend/tasks.messages.saveError')];
         }

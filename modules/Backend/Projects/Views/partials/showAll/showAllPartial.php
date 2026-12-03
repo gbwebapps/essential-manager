@@ -18,7 +18,8 @@
                     <table class="table table-condensed mb-0 owner-list-table">
                         <thead>
                             <tr class="sorting">
-                                <th class="record-images-cell text-center"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></th>
+                                <th class="record-attachments-cell text-center"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></th>
+                                <th class="record-attachments-cell text-center" <?= ui_binding('backend/components/documents.title', 'title'); ?> title="<?= esc(lang('backend/components/documents.title'), 'attr'); ?>"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></th>
                                 <th class="task-cover-cell text-center"><i class="fa-solid fa-image" aria-hidden="true"></i></th>
                                 <th class="owner-list-meta">&nbsp;</th>
                                 <th class="owner-list-name">
@@ -37,8 +38,9 @@
                             <?php foreach($data['records'] as $project): ?>
                                 <?php $isTrashed = ( ! is_null($project->deleted_at)); ?>
                                 <tr class="border-end border-start" data-owner-row="<?= esc($project->uuid, 'attr'); ?>">
-                                    <td class="align-middle text-center record-images-cell"><span class="badge record-images-count" data-image-count><?= (int) ($project->image_count ?? 0); ?></span></td>
-                                    <td class="align-middle text-center task-cover-cell"><?= view(\Modules\Backend\Template\Config\Views::LIST_COVER_PARTIAL, ['imageRecord'=>$project,'imageEntity'=>'projects'], ['saveData'=>false]); ?></td>
+                                    <td class="align-middle text-center border-end record-attachments-cell"><span class="badge app-bg-info record-attachments-badge" data-image-count><?= (int) ($project->image_count ?? 0); ?></span></td>
+                                    <td class="align-middle text-center border-end record-attachments-cell"><span class="badge app-bg-info record-attachments-badge" data-document-count><?= (int) ($project->document_count ?? 0); ?></span></td>
+                                    <td class="align-middle text-center border-end app-bg-surface task-cover-cell"><?= view(\Modules\Backend\Template\Config\Views::LIST_COVER_PARTIAL, ['imageRecord'=>$project,'imageEntity'=>'projects'], ['saveData'=>false]); ?></td>
                                     <td class="align-middle fw-bold">
                                         <button <?= ui_binding('backend/projects.buttons.showSystemDetails', 'title', [], true); ?> class="toggle-meta-btn btn btn-sm btn-link p-0 me-1 app-text shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#meta-<?= esc($project->uuid, 'attr'); ?>" aria-controls="meta-<?= esc($project->uuid, 'attr'); ?>" aria-expanded="false" title="<?= esc(lang('backend/projects.buttons.showSystemDetails'), 'attr'); ?>">
                                             <i class="fa-solid fa-chevron-right"></i>
@@ -103,7 +105,7 @@
                                     </td>
                                 </tr>
                                 <tr class="border-end border-start">
-                                    <td colspan="9" class="p-0 border-0">
+                                    <td colspan="10" class="p-0 border-0">
                                         <div class="collapse" id="meta-<?= esc($project->uuid, 'attr'); ?>">
                                             <div class="p-2 border-bottom app-bg-surface app-text small">
                                                 <?php $hasDate = false; ?>

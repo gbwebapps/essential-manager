@@ -68,6 +68,7 @@
                     </div>
                 </div>
                 <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['imageEntity'=>'applications','imageOwner'=>$application ?? null,'editing'=>false,'standalone'=>false,'entityImages'=>$ownerImages ?? [],'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
+                <?= view('Modules\Backend\Applications\Views\partials\common\documentsPartial', ['application'=>$application ?? null,'currentAdmin'=>$currentAdmin,'standaloneDocuments'=>false], ['saveData'=>false]); ?>
             </form>
 
             <?= $this->include(\Modules\Backend\Applications\Config\Views::DRAFT_PANELS_PARTIAL); ?>

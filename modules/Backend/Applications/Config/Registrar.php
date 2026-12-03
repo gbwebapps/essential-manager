@@ -29,6 +29,12 @@ class Registrar
         ];
     }
 
+    /** Documenti dell'applicazione, separati dagli allegati dei suoi task. */
+    public static function Documents(): array
+    {
+        return ['owners'=>['applications'=>\Modules\Backend\Applications\Libraries\ApplicationDocumentsOwner::class]];
+    }
+
     /**
      * Registra il file di rotte protette del modulo.
      * @return array Integrazione letta dalla configurazione comune del backbone.

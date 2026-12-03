@@ -22,7 +22,11 @@ class TasksModel extends BackendModel
     public function getData(array $posts): array
     {
         $result = parent::getData($posts);
-        if ($result['result']): \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db); endif;
+        if ($result['result']):
+            \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db);
+            $counts = model(\App\Models\Backend\Components\DocumentsModel::class)->counts('tasks', array_column($result['records'], 'uuid'));
+            foreach ($result['records'] as $record): $record->document_count = $counts[$record->uuid]; endforeach;
+        endif;
         return $result;
     }
 
@@ -842,6 +846,8 @@ class TasksModel extends BackendModel
     {
         $records = $this->getForContext('project_uuid', $projectUuid, $withNotes);
         \Modules\Backend\Template\Libraries\ListImages::attach($records, $this->db);
+        $counts = model(\App\Models\Backend\Components\DocumentsModel::class)->counts('tasks', array_column($records, 'uuid'));
+        foreach ($records as $record): $record->document_count = $counts[$record->uuid]; endforeach;
         return $records;
     }
 
@@ -855,6 +861,8 @@ class TasksModel extends BackendModel
     {
         $records = $this->getForContext('application_uuid', $applicationUuid, $withNotes);
         \Modules\Backend\Template\Libraries\ListImages::attach($records, $this->db);
+        $counts = model(\App\Models\Backend\Components\DocumentsModel::class)->counts('tasks', array_column($records, 'uuid'));
+        foreach ($records as $record): $record->document_count = $counts[$record->uuid]; endforeach;
         return $records;
     }
 

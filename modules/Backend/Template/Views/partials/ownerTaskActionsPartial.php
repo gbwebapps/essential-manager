@@ -16,7 +16,7 @@
             <input type="hidden" name="<?= esc($ownerModule === 'projects' ? 'project_uuid' : 'application_uuid','attr'); ?>" value="<?= esc($ownerUuid,'attr'); ?>">
             <input type="hidden" name="version" value="<?= esc($version,'attr'); ?>">
             <input type="hidden" name="context" value="<?= ($relatedDraft ?? false) ? 'edit' : 'show'; ?>">
-            <button type="submit" class="btn btn-link btn-sm p-1 border-0 shadow-none task-record-link text-nowrap"><i class="fa-solid fa-<?= $work ? 'play' : 'box-archive'; ?> fa-fw" aria-hidden="true"></i><span> <?= ui_text($work ? 'backend/tasks.actions.workWith' : 'backend/tasks.archive.action',[],false); ?></span></button>
+            <button type="submit" class="btn btn-link btn-sm p-1 border-0 shadow-none task-record-link text-nowrap"><i class="fa-solid fa-<?= $work ? 'play' : 'box-archive'; ?> fa-fw" aria-hidden="true"></i><span> <?= ui_text($work ? ($workActionLabel ?? 'backend/tasks.actions.workWith') : 'backend/tasks.archive.action',[],false); ?></span></button>
         </form>
     <?php endforeach; ?>
 <?php endif; ?>

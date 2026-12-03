@@ -19,7 +19,8 @@
                     <table class="table table-condensed mb-0">
                         <thead>
                             <tr class="sorting">
-                                <th class="record-images-cell text-center"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></th>
+                                <th class="record-attachments-cell text-center"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></th>
+                                <th class="record-attachments-cell text-center" <?= ui_binding('backend/components/documents.title', 'title'); ?> title="<?= esc(lang('backend/components/documents.title'), 'attr'); ?>"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></th>
                                 <th class="task-cover-cell text-center"><i class="fa-solid fa-image" aria-hidden="true"></i></th>
                                 <th style="width: 2.5%;">&nbsp;</th>
                                 <th>
@@ -38,8 +39,9 @@
                             <?php foreach($data['records'] as $task): ?>
                                 <?php $isTrashed = ( ! is_null($task->deleted_at)); ?>
                                 <tr class="border-end border-start" data-task-row="<?= esc($task->uuid, 'attr'); ?>" data-task-current="<?= ($currentTask->uuid ?? null) === $task->uuid ? 'true' : 'false'; ?>">
-                                    <td class="align-middle text-center record-images-cell"><span class="badge record-images-count" data-image-count><?= (int) ($task->image_count ?? 0); ?></span></td>
-                                    <td class="align-middle text-center task-cover-cell">
+                                    <td class="align-middle text-center border-end record-attachments-cell"><span class="badge app-bg-info record-attachments-badge" data-image-count><?= (int) ($task->image_count ?? 0); ?></span></td>
+                                    <td class="align-middle text-center border-end record-attachments-cell"><span class="badge app-bg-info record-attachments-badge" data-document-count><?= (int) ($task->document_count ?? 0); ?></span></td>
+                                    <td class="align-middle text-center border-end app-bg-surface task-cover-cell">
                                         <?= view(\Modules\Backend\Template\Config\Views::LIST_COVER_PARTIAL, ['imageRecord'=>$task], ['saveData'=>false]); ?>
                                     </td>
                                     <td class="align-middle fw-bold">
@@ -109,7 +111,7 @@
                                     </td>
                                 </tr>
                                 <tr class="border-end border-start">
-                                    <td colspan="9" class="p-0 border-0">
+                                    <td colspan="10" class="p-0 border-0">
                                         <div class="collapse" id="meta-<?= esc($task->uuid, 'attr'); ?>">
                                             <div class="p-2 border-bottom app-bg-surface app-text small">
                                                 <?php $hasDate = false; ?>

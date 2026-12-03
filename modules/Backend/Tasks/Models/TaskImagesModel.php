@@ -130,7 +130,7 @@ class TaskImagesModel extends TaskModalModel
      * @param callable $persist Scrittura dei dati del form oppure controllo con lock dello Show.
      * @return array Esito del salvataggio comune.
      */
-    private function saveWithImages(?object $original, array $permissions, callable $persist): array
+    protected function saveWithImages(?object $original, array $permissions, callable $persist): array
     {
         try {
             return (new \Modules\Backend\Template\Libraries\ImageTransaction($this->db))->save(

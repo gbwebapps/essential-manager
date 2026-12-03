@@ -21,6 +21,12 @@ class Registrar
         ];
     }
 
+    /** Documenti del progetto, indipendenti dagli allegati dei suoi task. */
+    public static function Documents(): array
+    {
+        return ['owners'=>['projects'=>\Modules\Backend\Projects\Libraries\ProjectDocumentsOwner::class]];
+    }
+
     public static function Routing(): array
     {
         return ['routeFiles' => [__DIR__ . '/Routes.php']];

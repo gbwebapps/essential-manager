@@ -22,7 +22,7 @@
         <div class="col-12 col-lg-6 mb-3">
             <ul class="list-group list-group-flush">
                 <li class="list-group-item"><i class="fa-solid fa-circle-half-stroke fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.status', [], false); ?></li>
-                <li class="list-group-item fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task, 'currentTask' => $currentTask ?? null], ['saveData' => false]); ?><?php if ($isCurrent): ?> <span class="ms-1"><span class="task-current-pin" role="img" aria-label="<?= esc(lang('backend/tasks.labels.current'), 'attr'); ?>" title="<?= esc(lang('backend/tasks.labels.current'), 'attr'); ?>"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i></span></span><?php endif; ?></li>
+                <li class="list-group-item fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task'=>$task, 'currentTask'=>$currentTask??null, 'currentTaskUuid'=>$currentTask->uuid??null, 'showCurrentPin'=>true], ['saveData'=>false]); ?></li>
             </ul>
         </div>
         <div class="col-12 col-lg-6 mb-3">
@@ -41,6 +41,7 @@
         <?php endif; ?>
         <?php if ($task->archived_at !== null): ?><div class="col-12"><p class="fw-bold mb-2"><i class="fa-solid fa-box-archive me-1"></i><?= ui_text('backend/tasks.archive.readOnly', [], false); ?></p></div><?php elseif ( ! $workable): ?><div class="col-12"><p class="app-text-danger fw-bold"><?= ui_text('backend/tasks.messages.contextInactive', [], false); ?></p></div><?php endif; ?>
     </div>
+    <?php if ($showTaskActions ?? true): ?>
     <div class="d-flex flex-row flex-wrap justify-content-end align-items-center gap-1">
         <?= view('Modules\Backend\Tasks\Views\partials\common\archiveActionPartial', ['task'=>$task,'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
         <?php if ($workable): ?>
@@ -58,4 +59,5 @@
             <?php endif; ?>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
 </div>

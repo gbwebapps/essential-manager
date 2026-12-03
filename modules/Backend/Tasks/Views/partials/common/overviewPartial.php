@@ -8,9 +8,11 @@
         'completed' => ['value' => max(0, $total - $open), 'icon' => 'fa-solid fa-circle-check'],
         'total' => ['value' => $total, 'icon' => 'fa-solid fa-layer-group'],
     ];
+    $overviewStudio = ($studioTaskContext??false) || (int)($currentTask->is_studio??0)===1 || str_starts_with($taskRouteBase??'', 'backend/studio/');
+    $canEditTask = \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin??null,'tasks_edit');
     $canOpenTask = \App\Libraries\Backend\AuthorizationClass::allows($currentAdmin ?? null, 'tasks_show');
 ?>
-<div class="card mb-0 task-overview" data-tasks-overview data-current-task="<?= esc($currentTask->uuid ?? '', 'attr'); ?>">
+<div class="card mb-0 task-overview" data-tasks-overview data-task-context="<?= $overviewStudio?'studio':'activities'; ?>" data-task-current="<?= $currentTask?'true':'false'; ?>" data-current-task="<?= esc($currentTask->uuid ?? '', 'attr'); ?>">
     <div class="task-overview-grid">
         <section class="task-overview-focus" aria-label="<?= esc(lang('backend/tasks.labels.current'), 'attr'); ?>">
             <div class="task-overview-heading">
@@ -32,18 +34,19 @@
                         <?php if (trim((string) ($currentTask->application_name ?? '')) !== ''): ?><span><i class="fa-solid fa-desktop fa-fw" aria-hidden="true"></i> <?= esc($currentTask->application_name); ?></span><?php endif; ?>
                     </div>
                 <?php endif; ?>
+                <?= view(\Modules\Backend\Tasks\Config\Views::CURRENT_META_PARTIAL,['taskMetaRecord'=>$currentTask,'showCreationDate'=>true,'showTaskNotes'=>\App\Libraries\Backend\AuthorizationClass::allows($currentAdmin??null,'notes_show'),'currentAdmin'=>$currentAdmin??null],['saveData'=>false]); ?>
                 <?php if ($currentTask->next_step): ?>
                     <div class="task-overview-next">
                         <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         <div><div class="task-overview-caption"><?= ui_text('backend/tasks.labels.nextStep', [], false); ?></div><div class="task-overview-next-title"><?= esc($currentTask->next_step->title); ?></div></div>
                     </div>
                 <?php endif; ?>
-                <?php if ((int) $currentTask->step_count > 0 || $canOpenTask): ?>
+                <?php if ((int) $currentTask->step_count > 0 || $canOpenTask || $canEditTask): ?>
                     <div class="task-overview-footer">
                         <?php if ((int) $currentTask->step_count > 0): ?>
                             <div class="task-overview-progress"><span class="task-overview-caption"><?= ui_text('backend/tasks.labels.steps', [], false); ?></span><?= view(\Modules\Backend\Tasks\Config\Views::PROGRESS_PARTIAL, ['completedSteps' => $currentTask->completed_count, 'totalSteps' => $currentTask->step_count], ['saveData' => false]); ?></div>
                         <?php endif; ?>
-                        <?php if ($canOpenTask): ?><a class="btn btn-sm app-btn-secondary text-nowrap" href="<?= esc(base_url(($taskRouteBase ?? 'backend/tasks/') . 'show/' . $currentTask->uuid), 'attr'); ?>"><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.overview.openTask', [], false); ?></a><?php endif; ?>
+                        <?= view(\Modules\Backend\Tasks\Config\Views::CURRENT_LINKS_PARTIAL,['taskLinkRecord'=>$currentTask,'taskLinksRouteBase'=>$taskRouteBase??($overviewStudio?'backend/studio/tasks/':'backend/tasks/'),'currentAdmin'=>$currentAdmin??null],['saveData'=>false]); ?>
                     </div>
                 <?php endif; ?>
             <?php else: ?>

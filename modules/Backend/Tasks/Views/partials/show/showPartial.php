@@ -24,6 +24,7 @@
             <div id="task-images">
                 <?= view(\Modules\Backend\Template\Config\Views::ENTITY_IMAGES_PARTIAL, ['task'=>$task, 'editing'=>true, 'standalone'=>true, 'taskImages'=>$taskImages ?? [], 'currentAdmin'=>$currentAdmin], ['saveData'=>false]); ?>
             </div>
+            <?= view('Modules\Backend\Tasks\Views\partials\common\documentsPartial', ['task'=>$task,'currentAdmin'=>$currentAdmin,'standaloneDocuments'=>true,'studioTaskContext'=>$studioTaskContext ?? false], ['saveData'=>false]); ?>
             <div id="task-show-steps">
                 <?= view(\Modules\Backend\Tasks\Config\Views::STEPS_PARTIAL, $this->data, ['saveData'=>false]); ?>
             </div>

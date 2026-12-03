@@ -96,7 +96,8 @@ class TasksController extends BackendController
         $images = array_filter($this->request->getFileMultiple('images') ?? [], static function ($file): bool {
             return ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE;
         });
-        return model(\Modules\Backend\Tasks\Models\TaskImagesModel::class)->withImages($images);
+        return model(\Modules\Backend\Tasks\Models\TaskDocumentsModel::class)->withImages($images)
+            ->withDocuments(array_filter($this->request->getFileMultiple('documents') ?? [], static fn ($file): bool => ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || $file->getError() !== UPLOAD_ERR_NO_FILE));
     }
 
     /**
@@ -418,7 +419,7 @@ class TasksController extends BackendController
         if ( ! $this->allows($action==='restoreDelete'?'tasks_restore':'tasks_delete')): return $this->denied(); endif;
         $posts=$this->request->getPost();
         if ( ! $this->validateData($posts,$this->tasksModel->delValidationRules())): return $this->validation('action'); endif;
-        $this->taskOr404($posts['uuid']);$result=$this->tasksModel->changeDeletion($posts['uuid'],$action);
+        $this->taskOr404($posts['uuid']);$result=model(\Modules\Backend\Tasks\Models\TaskDocumentsModel::class)->changeDeletion($posts['uuid'],$action);
         if ($result['result']):
             if ($action === 'hardDelete'): \Modules\Backend\Tasks\Models\TaskImagesModel::removeTaskFiles($posts['uuid']); endif;
             $this->audit(strtoupper($action).'_TASKS',$posts['uuid']);

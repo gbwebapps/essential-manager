@@ -40,7 +40,7 @@
             <?php if ($isDraft && ! $projectEditDraft): ?>
                 <p class="small app-text-muted mb-0"><?= ui_text('backend/projects.draft.' . ($relatedKind === 'task' ? 'noTasks' : 'noNotes'), [], false); ?></p>
             <?php else: ?>
-            <?= view(\Modules\Backend\Projects\Config\Views::RELATED_ITEMS_PARTIAL, ['currentTaskUuid'=>$currentTaskUuid ?? null, 'relatedKind' => $relatedKind, 'relatedDraft'=>$projectEditDraft, 'projectEditDraft'=>$projectEditDraft, 'draftSeed'=>$projectEditDraft, 'relatedReadOnly' => $relatedReadOnly, 'relatedItems' => $relatedPanel['items'], 'relatedProject' => $project ?? null, 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
+            <?= view(\Modules\Backend\Projects\Config\Views::RELATED_ITEMS_PARTIAL, ['currentTaskUuid'=>$currentTaskUuid ?? null, 'relatedKind' => $relatedKind, 'relatedDraft'=>$projectEditDraft, 'draftSeed'=>$projectEditDraft, 'relatedReadOnly' => $relatedReadOnly, 'relatedItems' => $relatedPanel['items'], 'relatedProject' => $project ?? null, 'currentAdmin' => $currentAdmin ?? null], ['saveData' => false]); ?>
             <?php endif; ?>
         </div>
     </section>

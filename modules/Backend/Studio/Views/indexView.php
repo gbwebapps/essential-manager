@@ -12,9 +12,7 @@
 <?= $this->section('content'); ?>
     <?= $this->include(\Modules\Backend\Tasks\Config\Views::ACTION_LINKS_STYLE_PARTIAL); ?>
     <?= $this->include(\Modules\Backend\Tasks\Config\Views::SECTION_STYLE_PARTIAL); ?>
-    <?= $this->include(\Modules\Backend\Tasks\Config\Views::STEPS_STYLE_PARTIAL); ?>
     <div id="studio-workspace" data-task-route-base="backend/studio/tasks/" data-save-error="<?= esc(lang('backend/tasks.messages.saveError'),'attr'); ?>">
-        <form novalidate id="studio-image-changes" data-unsaved-check></form>
         <div class="studio-list-toolbar">
             <div class="studio-tabs nav" role="tablist" aria-label="<?= esc(lang('backend/studio.title'),'attr'); ?>">
                 <?php foreach (['tasks'=>$canReadTasks,'archived'=>$canReadTasks,'notes'=>$canReadNotes] as $kind=>$allowed): if (!$allowed): continue; endif; ?>
@@ -44,6 +42,4 @@
         </div>
     </div>
     <?= $this->include(\Modules\Backend\Studio\Config\Views::MODALS_PARTIAL); ?>
-    <?= view(\Modules\Backend\Tasks\Config\Views::NOTE_MODAL_PARTIAL,['task'=>null],['saveData'=>false]); ?>
-    <?= view(\Modules\Backend\Tasks\Config\Views::STEP_MODAL_PARTIAL,['task'=>null,'currentAdmin'=>$currentAdmin],['saveData'=>false]); ?>
 <?= $this->endSection(); ?>

@@ -21,7 +21,7 @@
 <div class="mb-2">
     <label for="status" class="form-label"><i class="fa-solid fa-circle-half-stroke fa-fw me-1" aria-hidden="true"></i><?= ui_text('backend/tasks.labels.status', [], false); ?></label>
     <?php if ($editing): ?>
-        <div class="form-control-plaintext fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task, 'currentTask' => $currentTask ?? null], ['saveData' => false]); ?></div>
+        <div class="form-control-plaintext fw-bold"><?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task, 'currentTask' => $currentTask ?? null, 'currentTaskUuid'=>$currentTask->uuid??null, 'showCurrentPin'=>true], ['saveData' => false]); ?></div>
         <input type="hidden" name="status" value="<?= esc($task->status, 'attr'); ?>">
     <?php else: ?>
         <select name="status" id="status" class="form-select">

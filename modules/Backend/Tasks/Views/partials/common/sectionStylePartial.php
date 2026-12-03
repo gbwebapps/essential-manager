@@ -1,3 +1,4 @@
+<?= view(\Modules\Backend\Tasks\Config\Views::CURRENT_STYLE_PARTIAL, [], ['saveData'=>false]); ?>
 <style>
     .task-cover-box { display: inline-block; inline-size: 3.5rem; block-size: 3.5rem; flex-shrink: 0; align-self: center; vertical-align: middle; }
     .task-cover-box .img-polaroid { width: 100%; min-width: 0; max-width: 100%; height: 100%; object-fit: cover; box-sizing: border-box; }
@@ -8,6 +9,7 @@
 
     :is([data-task-steps-panel], .task-editor-section) > .card-header { border-top: 1px solid var(--app-border) !important; }
     .task-related-panel .card-header { gap: .5rem; flex-wrap: wrap; border-top: 1px solid var(--app-border) !important; }
+    .task-related-panel .task-related-item[data-related-task-uuid] { border-radius: var(--bs-border-radius); overflow: hidden; }
     .task-related-item + .task-related-item { border-top: 1px solid color-mix(in srgb, var(--app-border) 30%, transparent); }
     .task-related-toggle { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .6rem .8rem; border: 0; text-align: left; color: inherit; background: transparent; }
     .task-note-actions [data-owner-task-action][hidden] { display: none !important; }
@@ -55,7 +57,7 @@
     .task-status[data-task-status="in_progress"] { --task-status-color: #79520c; --task-status-background: #fff0c2; }
     .task-status[data-task-status="completed"] { --task-status-color: #146c43; --task-status-background: #dceee3; }
     .task-status[data-task-status="todo"] { --task-status-background: #ffffff; }
-    .task-current-pin { color: var(--bs-primary); font-size: 1rem; line-height: 1; }
+    .task-current-pin { color: var(--manager-current-accent); font-size: 1rem; line-height: 1; }
     #tasks-list .task-list-status { display: inline-grid; grid-template-columns: 1rem 7.5rem; align-items: center; gap: .5rem; vertical-align: middle; }
     #tasks-list .task-list-status > .task-status { inline-size: 100%; }
     #tasks-list .task-list-pin-slot { display: inline-flex; align-items: center; justify-content: center; }
@@ -73,15 +75,15 @@
     .task-steps-progress[data-steps-complete="true"] .progress-bar { background: var(--bs-success); }
     .task-steps-count { flex-shrink: 0; white-space: nowrap; font-size: .8rem; }
     #tasks-list tr[data-task-current="true"] > td {
-        --bs-table-bg: #cbd8df;
-        --bs-table-color: #495057;
+        --bs-table-bg: var(--manager-current-background);
+        --bs-table-color: var(--manager-current-text);
         --bs-table-accent-bg: transparent;
-        --bs-table-striped-bg: #cbd8df;
-        --bs-table-striped-color: #495057;
-        --bs-table-hover-bg: #cbd8df;
-        --bs-table-hover-color: #495057;
+        --bs-table-striped-bg: var(--manager-current-background);
+        --bs-table-striped-color: var(--manager-current-text);
+        --bs-table-hover-bg: var(--manager-current-background);
+        --bs-table-hover-color: var(--manager-current-text);
     }
-    #tasks-list tr[data-task-current="true"] .task-current-pin { color: #405d6b !important; }
-    #tasks-list tr[data-task-current="true"] .toggle-meta-btn { color: #495057 !important; }
+    #tasks-list tr[data-task-current="true"] .task-current-pin { color: var(--manager-current-accent) !important; }
+    #tasks-list tr[data-task-current="true"] .toggle-meta-btn { color: var(--manager-current-text) !important; }
     :is(#edit-tasks-container, #show-tasks-container) #metaData { font-size: .9rem; line-height: 1.6; }
 </style>

@@ -1,5 +1,4 @@
-import { parkStudioImages, mountStudioImages, forgetStudioImages } from './StudioImages.js';
-import { initShowStepSort, replaceRelatedPanel } from './tasks.js';
+import './tasks.js';
 import { ListLightManager } from './modules/Crud.js';
 import { urlbase, apiFetch, askConfirm, showAlert, smoothReplace } from './backend.js';
 import { updateNavigationCounts, showModalMessages } from './ManagerFeedback.js';
@@ -20,26 +19,12 @@ function counts(data) {
 async function applyStudio(data, context) {
     const list = lists.get(context?.key || data.studioList?.key || data.studioList?.kind);
     if (!list || !data.studioList) { counts(data); return; }
-    if (list.isCurrent(context)) parkStudioImages(list.results);
-    // La lista conserva il renderer globale; prima anima il dettaglio cambiato nella sua card.
-    if (context?.mutation && list.isCurrent(context)) {
-        const template = document.createElement('template');
-        template.innerHTML = data.studioList.output;
-        for (const panel of list.results.querySelectorAll('[data-studio-task]')) {
-            const next = template.content.querySelector(`[data-studio-task="${panel.dataset.studioTask}"]`);
-            if (next && panel.querySelector('[data-studio-toggle]')?.getAttribute('aria-expanded') === 'true') {
-                await replaceRelatedPanel(panel, next.innerHTML, () => mountStudioImages(root));
-            }
-        }
-    }
     const applied = await list.apply(data.studioList, context);
-    mountStudioImages(root);
     if (!applied) {
         // Una ricerca inviata durante un salvataggio deve rileggere i dati dopo il commit.
         if (context.mutation) await list.load();
         return;
     }
-    initShowStepSort();
     counts(data);
     if (typeof data.studioOverview === 'string') {
         const container = document.getElementById('studio-overview-container');
@@ -66,12 +51,7 @@ root?.querySelectorAll('[data-studio-list]').forEach(section => {
             error: `${controlsSelector} [data-studio-search-error]`
         },
         sanitizeSearch: value => value.replace(/[<>"%'`\\\u0000-\u001f\u007f]/g, ''),
-        getState: (state, instance) => ({
-            ...state, archive: kind === 'archived' ? 'archived' : 'active',
-            opened: kind !== 'notes' ? [...instance.results.querySelectorAll('[data-studio-task]')]
-                .filter(panel => panel.querySelector('[data-studio-toggle]')?.getAttribute('aria-expanded') === 'true')
-                .map(panel => panel.dataset.studioTask) : []
-        })
+        getState: state => ({...state, archive: kind === 'archived' ? 'archived' : 'active'})
     }, {
         onResponse: applyStudio,
         onStateChange: (state, instance) => {
@@ -107,16 +87,6 @@ document.addEventListener('shown.bs.tab', event => {
     lists.get(kind)?.load();
 });
 
-/** @param {HTMLElement} previous Pannello chiuso. @param {HTMLElement} next Pannello caricato. @returns {Promise<void>} Apertura morbida del contenuto richiesto esplicitamente. */
-async function replaceTask(previous, next) {
-    const height = previous.getBoundingClientRect().height;
-    previous.replaceWith(next);
-    mountStudioImages(root);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = next.animate([{ height: `${height}px` }, { height: `${next.getBoundingClientRect().height}px` }], { duration: 220, easing: 'ease-in-out' });
-    try { await animation.finished; } finally { animation.cancel(); }
-}
-
 document.addEventListener('click', async event => {
     const noteLink = event.target.closest('a[href$="#add-note"]');
     if (noteLink && root) {
@@ -130,27 +100,7 @@ document.addEventListener('click', async event => {
         const opened = content.classList.contains('show'); button.setAttribute('aria-expanded', String(!opened));
         bootstrap.Collapse.getOrCreateInstance(content, { toggle: false })[opened ? 'hide' : 'show'](); return;
     }
-    const toggle = event.target.closest('[data-studio-toggle]');
-    if (!toggle) return;
-    const panel = toggle.closest('[data-studio-task]');
-    const content = panel.querySelector('[data-studio-task-content]');
-    if (panel.hasAttribute('aria-busy') || content.classList.contains('collapsing')) return;
-    if (content.dataset.loaded === 'true') {
-        const opened = content.classList.contains('show'); toggle.setAttribute('aria-expanded', String(!opened));
-        bootstrap.Collapse.getOrCreateInstance(content, { toggle: false })[opened ? 'hide' : 'show'](); return;
-    }
-    panel.setAttribute('aria-busy', 'true');
-    const body = new FormData(); body.set('uuid', panel.dataset.studioTask);
-    try {
-        const response = await apiFetch(endpoint('getTask'), { method: 'POST', body });
-        const data = await response.json();
-        if (data.result !== true) { showAlert('danger', data.message); return; }
-        if (!panel.isConnected) return;
-        const template = document.createElement('template'); template.innerHTML = data.output;
-        await replaceTask(panel, template.content.firstElementChild);
-        initShowStepSort();
-    } catch (_) { showAlert('danger', root.dataset.saveError); }
-    finally { panel.removeAttribute('aria-busy'); }
+
 });
 
 /** Modale delle note autonome: reset e feedback condivisi; nessun campo Studio ridondante. */
@@ -199,7 +149,6 @@ document.addEventListener('submit', async event => {
         const context = lists.get(key).attach(body);
         const response = await apiFetch(endpoint(kind === 'tasks' ? 'deleteTask' : 'deleteNote'), { method: 'POST', body }); const data = await response.json();
         if (data.result !== true) { showAlert('danger', data.message); return; }
-        if (kind === 'tasks') forgetStudioImages(body.get('uuid'));
         await applyStudio(data, context); if (data.message) showAlert('success', data.message);
     } catch (_) { showAlert('danger', root.dataset.saveError); }
     finally { controls.forEach(([node, disabled]) => { node.disabled = disabled; }); delete form.dataset.busy; }

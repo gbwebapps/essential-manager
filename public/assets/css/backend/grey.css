@@ -756,6 +756,7 @@ body {
     transform-origin: center;
 }
 
+.record-attachments-badge,
 #admins-list .admin-attachments-badge,
 #brands-list .brand-attachments-badge,
 #categories-list .category-attachments-badge,
@@ -1464,6 +1465,7 @@ body {
     border-color: #6c757d !important;
 }
 
+.record-attachments-badge,
 #admins-list .admin-attachments-badge,
 #brands-list .brand-attachments-badge,
 #categories-list .category-attachments-badge,

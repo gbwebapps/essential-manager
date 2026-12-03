@@ -30,6 +30,12 @@ class Registrar
         ];
     }
 
+    /** Documenti dei soli task di progetto/applicazione, separati dallo Studio. */
+    public static function Documents(): array
+    {
+        return ['owners'=>['tasks'=>\Modules\Backend\Tasks\Libraries\TaskDocumentsOwner::class]];
+    }
+
     public static function Routing(): array
     {
         return ['routeFiles' => [__DIR__ . '/Routes.php']];

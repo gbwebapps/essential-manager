@@ -1,11 +1,11 @@
-<article class="manager-postit" data-paper="<?= esc($dashboardPresenter->paper($task->uuid), 'attr'); ?>" data-dashboard-task="<?= esc($task->uuid, 'attr'); ?>" data-task-current="<?= (bool) $task->is_current ? 'true' : 'false'; ?>">
+<article class="manager-postit" data-paper="<?= esc($dashboardPresenter->paper($task->uuid), 'attr'); ?>" data-task-context="activities" data-dashboard-task="<?= esc($task->uuid, 'attr'); ?>" data-task-current="<?= (bool) $task->is_current ? 'true' : 'false'; ?>">
     <div class="manager-postit-date">
-        <i class="fa-<?= (bool) $task->is_current ? 'solid fa-thumbtack' : 'regular fa-clock'; ?>" aria-hidden="true"></i>
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
         <time datetime="<?= esc(str_replace(' ', 'T', $task->created_at), 'attr'); ?>"><?= ui_date($task->created_at, 'd MMM · HH:mm'); ?></time>
     </div>
     <h3 title="<?= esc($task->title, 'attr'); ?>"><?= esc($dashboardPresenter->preview($task->title)); ?></h3>
     <div class="manager-desk-context"><i class="fa-solid fa-<?= $task->application_uuid !== null ? 'desktop' : 'folder'; ?> fa-fw" aria-hidden="true"></i><span><?= esc($dashboardPresenter->preview($task->application_name ?? $task->project_name)); ?></span></div>
-    <?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task' => $task], ['saveData' => false]); ?>
+    <?= view(\Modules\Backend\Tasks\Config\Views::STATUS_PARTIAL, ['task'=>$task,'currentTaskUuid'=>(bool)$task->is_current?$task->uuid:null,'showCurrentPin'=>true], ['saveData' => false]); ?>
     <?php if (trim((string) $task->description) !== ''): ?><p class="manager-postit-description"><?= esc($dashboardPresenter->preview($task->description, 140)); ?></p><?php endif; ?>
     <div class="manager-postit-next">
         <?php if ($task->status === 'completed'): ?>

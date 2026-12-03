@@ -31,7 +31,6 @@ $routes->group('backend', ['filter' => 'authorization'], function ($routes) {
         });
         $routes->post('getTasks', '\Modules\Backend\Studio\Controllers\StudioController::getTasks');
         $routes->post('getNotes', '\Modules\Backend\Studio\Controllers\StudioController::getNotes');
-        $routes->post('getTask', '\Modules\Backend\Studio\Controllers\StudioController::getTask');
         $routes->post('saveNote', '\Modules\Backend\Studio\Controllers\StudioController::saveNote');
         $routes->post('deleteTask', '\Modules\Backend\Studio\Controllers\StudioController::deleteTask');
         $routes->post('deleteNote', '\Modules\Backend\Studio\Controllers\StudioController::deleteNote');

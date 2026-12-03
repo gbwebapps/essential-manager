@@ -25,7 +25,11 @@ class ProjectsModel extends BackendModel
     public function getData(array $posts): array
     {
         $result = parent::getData($posts);
-        if ($result['result']): \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db, 'projects'); endif;
+        if ($result['result']):
+            \Modules\Backend\Template\Libraries\ListImages::attach($result['records'], $this->db, 'projects');
+            $counts = model(\App\Models\Backend\Components\DocumentsModel::class)->counts('projects', array_column($result['records'], 'uuid'));
+            foreach ($result['records'] as $record): $record->document_count = $counts[$record->uuid]; endforeach;
+        endif;
         return $result;
     }
 

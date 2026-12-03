@@ -24,11 +24,11 @@
                                     <tr class="sorting">
 
                                         <!-- Icona allegati -->
-                                        <th style="width: 5%;" class="text-center">
+                                        <th class="record-attachments-cell text-center">
                                             <i class="fa-solid fa-paperclip"></i>
                                         </th>
 
-                                        <th style="width: 5%;" class="text-center" <?= ui_binding('backend/components/documents.title', 'title'); ?> title="<?= esc(lang('backend/components/documents.title'), 'attr'); ?>">
+                                        <th class="record-attachments-cell text-center" <?= ui_binding('backend/components/documents.title', 'title'); ?> title="<?= esc(lang('backend/components/documents.title'), 'attr'); ?>">
                                             <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
                                         </th>
 
@@ -92,12 +92,12 @@
                                         <tr class="border-end border-start table-row-110 <?= $isSuperadmin ? 'table-bg-superadmin' : ''; ?>">
 
                                             <!-- Cella allegati (rowspan rimosso, aggiunto py-3 per altezza) -->
-                                            <td class="align-middle text-center border-end fw-bold py-3">
-                                                <span class="badge app-bg-info admin-attachments-badge"><?= $admin->images_num; ?></span>
+                                            <td class="align-middle text-center border-end fw-bold py-3 record-attachments-cell">
+                                                <span class="badge app-bg-info admin-attachments-badge record-attachments-badge"><?= $admin->images_num; ?></span>
                                             </td>
 
-                                            <td class="align-middle text-center border-end fw-bold py-3">
-                                                <span class="badge app-bg-info admin-attachments-badge"><?= (int) ($admin->documents_num ?? 0); ?></span>
+                                            <td class="align-middle text-center border-end fw-bold py-3 record-attachments-cell">
+                                                <span class="badge app-bg-info admin-attachments-badge record-attachments-badge"><?= (int) ($admin->documents_num ?? 0); ?></span>
                                             </td>
 
                                             <!-- Cella immagine (rowspan rimosso, aggiunto py-3 per altezza) -->

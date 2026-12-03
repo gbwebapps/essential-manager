@@ -570,6 +570,16 @@ body:has(.modal.show) #navbar-top-view .navbar-toggler {
     background-color: var(--app-surface-inverse) !important;
 }
 
+.record-attachments-cell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.record-attachments-badge {
+    min-inline-size: calc(2ch + 1.3em);
+    font-variant-numeric: tabular-nums;
+}
+
 /* Forza l'altezza minima uguale per tutte le righe della tabella */
 .table-row-110 {
     height: 110px; 

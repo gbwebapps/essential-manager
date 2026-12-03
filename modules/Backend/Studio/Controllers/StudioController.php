@@ -36,7 +36,7 @@ class StudioController extends BackendController
         $this->data['uuid']=null;$this->data['options']='';
     }
 
-    /** @param string $tab Sezione imposta dalla rotta. @return string|ResponseInterface Struttura delle liste AJAX; pannelli inizialmente chiusi. */
+    /** @param string $tab Sezione imposta dalla rotta. @return string|ResponseInterface Struttura delle liste AJAX di task e note. */
     public function index(string $tab = 'tasks', bool $archived = false): string|ResponseInterface
     {
         if ( ! $this->allows('studio_show')): return $this->denied(); endif;
@@ -66,16 +66,6 @@ class StudioController extends BackendController
         $checked=$this->studioModel->validateList($posts['studioList']??null);
         if ( ! $checked['result']): return $this->jsonResponse(['result'=>false,'message'=>lang('backend/tasks.messages.validationErrors'),'errors'=>$checked['errors']]); endif;
         return $this->jsonResponse($this->withList(['result'=>true],$kind,$checked['state']));
-    }
-
-    /** @return ResponseInterface Pannello completo caricato solo quando l'utente apre un task Studio. */
-    public function getTask(): ResponseInterface
-    {
-        if ( ! $this->allows('studio_show') || ! ($this->allows('tasks_show')||$this->allows('tasks_edit'))): return $this->denied(); endif;
-        $posts=$this->request->getPost();
-        if ( ! $this->validateAction($posts,$this->tasksModel->delValidationRules(),['uuid'])): return $this->invalidAction(); endif;
-        $task=$this->studioModel->getTask($posts['uuid']);
-        return $task ? $this->jsonResponse(['result'=>true,'output'=>$this->studioClass->taskPanel($task)]) : $this->missing();
     }
 
     /** @return ResponseInterface Nota autonoma e lista ricalcolata, senza modificare i filtri dell'utente. */
@@ -168,8 +158,6 @@ class StudioController extends BackendController
     private function allows(string $permission): bool { return AuthorizationClass::allows($this->currentAdmin,$permission); }
     /** @return ResponseInterface Accesso rifiutato senza contenuti. */
     private function denied(): ResponseInterface { return $this->jsonResponse(['result'=>false,'message'=>lang('backend/tasks.messages.forbidden')],403); }
-    /** @return ResponseInterface Task inesistente o di un altro contesto. */
-    private function missing(): ResponseInterface { return $this->jsonResponse(['result'=>false,'message'=>lang('backend/studio.notFound')],404); }
     /** @param string $action Operazione riuscita. @param string $uuid Identificativo persistito. @return void Audit dopo la mutazione. */
     private function audit(string $action,string $uuid): void { log_admin_activity($action,'studio',esc($uuid),$this->currentAdmin); }
 }

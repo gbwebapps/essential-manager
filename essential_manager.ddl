@@ -403,6 +403,21 @@ create table if not exists `essential_manager`.`images` (
     index idx_images_cover (entity, entity_uuid, is_cover)
 ) engine = innodb default charset = utf8mb4 collate = utf8mb4_general_ci;
 
+-- TABELLA documents
+create table if not exists `essential_manager`.`documents` (
+    id int unsigned auto_increment,
+    entity varchar(63) not null,
+    entity_uuid char(36) not null,
+    filename varchar(255) not null,
+    original_name varchar(255) not null,
+    mime_type varchar(127) not null,
+    size bigint unsigned not null,
+    created_at datetime not null,
+    primary key (id),
+    unique key idx_documents_filename (entity, entity_uuid, filename),
+    index idx_documents_entity_uuid (entity, entity_uuid)
+) engine = innodb default charset = utf8mb4 collate = utf8mb4_general_ci;
+
 create table if not exists `essential_manager`.`settings` (
     `id` int unsigned auto_increment primary key,
     `class` varchar(255) not null,

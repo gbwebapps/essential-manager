@@ -4,15 +4,22 @@
     </div>
 
     <?php if(count($permissions)): ?>
-        <?php foreach($permissions as $permission): ?>
+        <?php foreach($permissions as $key => $permission): ?>
 
-            <div class="row mb-2 g-0 app-bg-surface permission-section-title pt-2 ps-2 pe-2 border rounded-1">
+            <?php $permissionCollapseId = 'account-permissions-' . $key; ?>
+            <div class="row mb-2 g-0 app-bg-surface permission-section-title py-2 ps-2 pe-2 border rounded-2 align-items-center">
                 <div class="col-6 text-start">
-                    <h5><?= $permission['icon']; ?> <?= ui_value(ucfirst($permission['title'])); ?></h5>
+                    <h5 class="mb-0">
+                        <?= $permission['icon']; ?>
+                        <button type="button" class="collapsed p-0 border-0 bg-transparent text-reset" style="font:inherit;" id="<?= esc($permissionCollapseId . '-heading', 'attr'); ?>" data-bs-toggle="collapse" data-bs-target="#<?= esc($permissionCollapseId, 'attr'); ?>" aria-expanded="false" aria-controls="<?= esc($permissionCollapseId, 'attr'); ?>">
+                            <?= ui_value(ucfirst($permission['title'])); ?>
+                        </button>
+                    </h5>
                 </div>
                 <div class="col-6 text-end"></div>
             </div>
 
+            <div class="collapse" id="<?= esc($permissionCollapseId, 'attr'); ?>" role="region" aria-labelledby="<?= esc($permissionCollapseId . '-heading', 'attr'); ?>">
             <div class="row mb-3">
                 <div class="col-12">
                     <div class="row">
@@ -68,6 +75,7 @@
 
                     </div>
                 </div>
+            </div>
             </div>
 
         <?php endforeach; ?>
